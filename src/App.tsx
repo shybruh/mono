@@ -16,7 +16,6 @@ import { startAutoCheck } from "@/lib/updater";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useCompact } from "@/hooks/useCompact";
 import { MobileApp } from "@/components/MobileApp";
-import { isAndroidApp } from "@/lib/platform";
 import { useAndroidMedia } from "@/hooks/useAndroidMedia";
 
 // Screens that aren't on screen at launch load in their own chunks, fetched
@@ -211,8 +210,7 @@ export default function App() {
     init();
   }, [init]);
   useEffect(() => {
-    // The Android app has no self-updater.
-    if (autoUpdate !== undefined && !isAndroidApp) startAutoCheck(autoUpdate);
+    if (autoUpdate !== undefined) startAutoCheck(autoUpdate);
   }, [autoUpdate]);
   useShortcuts();
   useFileDrop();

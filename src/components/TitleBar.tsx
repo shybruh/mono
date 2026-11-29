@@ -50,7 +50,7 @@ function IconBtn({
 }
 
 /** Appears only when a signed update is waiting; click to install and restart. */
-function UpdateButton() {
+export function UpdateButton() {
   const { status, update, progress } = useUpdater();
   if (!update || (status !== "available" && status !== "downloading" && status !== "installing")) return null;
   const busy = status !== "available";

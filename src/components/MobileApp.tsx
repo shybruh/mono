@@ -31,6 +31,7 @@ import { Chip } from "./NowPlaying";
 import { activeLine, LyricsPane } from "./Theater";
 import { TrackList } from "./TrackList";
 import { addFolder } from "./Sidebar";
+import { UpdateButton } from "./TitleBar";
 import { PeakMeter, Spectrum } from "./meters/Meters";
 
 const AlbumGrid = lazy(() => import("./AlbumGrid").then((m) => ({ default: m.AlbumGrid })));
@@ -164,6 +165,7 @@ function PlayerScreen({
           <ChevronDown />
         </button>
         <div className="min-w-0 flex-1 truncate text-center text-xs text-brand">{source}</div>
+        <UpdateButton />
         <button aria-label="Search" onClick={() => st().setPalette(true)} className="rounded-md p-2 text-muted-foreground [&_svg]:size-[18px]">
           <Search />
         </button>
@@ -463,6 +465,7 @@ function CratesScreen({ onPlayer }: { onPlayer: () => void }) {
     <div className="flex min-h-0 flex-1 animate-in flex-col fade-in slide-in-from-top-4 duration-300">
       <div className="flex h-12 shrink-0 items-center gap-1 px-4">
         <div className="flex-1 text-base font-semibold">Crates</div>
+        <UpdateButton />
         <button aria-label="Search" onClick={() => st().setPalette(true)} className="rounded-md p-2 text-muted-foreground [&_svg]:size-[18px]">
           <Search />
         </button>

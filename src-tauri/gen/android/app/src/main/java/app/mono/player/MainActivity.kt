@@ -116,6 +116,7 @@ class MainActivity : TauriActivity() {
     NowPlaying.webView = webView
     webView.addJavascriptInterface(MediaBridge(applicationContext), "MonoAndroid")
     webView.addJavascriptInterface(FolderBridge(), "MonoFolders")
+    webView.addJavascriptInterface(UpdateBridge(this, webView).also { it.clean() }, "MonoUpdate")
   }
 
   override fun onDestroy() {

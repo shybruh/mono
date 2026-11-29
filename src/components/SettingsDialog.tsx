@@ -303,20 +303,6 @@ function ServicesPage({ builtin }: { builtin: boolean }) {
 }
 
 function AboutPage({ version }: { version: string }) {
-  // The Android app has no self-updater; new versions come as a new APK.
-  if (isAndroidApp) {
-    return (
-      <Group title="Version">
-        <Row label={version ? `Mono ${version}` : "Mono"}>
-          <span />
-        </Row>
-      </Group>
-    );
-  }
-  return <DesktopAbout version={version} />;
-}
-
-function DesktopAbout({ version }: { version: string }) {
   const config = useStore((s) => s.config)!;
   const setConfig = useStore((s) => s.setConfig);
   const upd = useUpdater();
@@ -337,7 +323,7 @@ function DesktopAbout({ version }: { version: string }) {
       <Row label={version ? `Mono ${version}` : "Mono"} detail={status}>
         {upd.status === "available" ? (
           <Button size="sm" onClick={installUpdate} className="bg-brand text-brand-foreground hover:bg-brand-strong">
-            Install and restart
+            {isAndroidApp ? "Install" : "Install and restart"}
           </Button>
         ) : (
           <Button
