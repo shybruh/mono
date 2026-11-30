@@ -9,6 +9,8 @@ declare global {
   interface Window {
     /** Android app: the system folder picker (answers with a `mono:folder` event). */
     MonoFolders?: { pick(): void; canEdit(): boolean; askEdit(): void };
+    /** Android app: sends Mono to the background (playback continues). */
+    MonoApp?: { background(): void };
   }
 }
 
@@ -39,4 +41,30 @@ export function pickAndroidFolder(): Promise<string | null> {
     window.addEventListener("mono:folder", done);
     bridge.pick();
   });
+}
+
+/**
+ * Android app: the back gesture. `handle` closes the top-most thing on screen
+ * and returns true, or returns false when there's nothing left, and Mono then
+ * goes to the background instead of closing. Returns a cleanup function.
+ */
+export function onAndroidBack(handle: () => boolean): () => void {
+  if (!isAndroidApp) return () => {};
+  let off: (() => void) | undefined;
+  let gone = false;
+  import("@tauri-apps/api/app")
+    .then(({ onBackButtonPress }) =>
+      onBackButtonPress(() => {
+        if (!handle()) window.MonoApp?.background();
+      }),
+    )
+    .then((l) => {
+      if (gone) void l.unregister();
+      else off = () => void l.unregister();
+    })
+    .catch(() => {});
+  return () => {
+    gone = true;
+    off?.();
+  };
 }

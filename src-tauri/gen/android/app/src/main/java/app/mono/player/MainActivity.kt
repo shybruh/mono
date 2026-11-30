@@ -82,6 +82,13 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  /** `window.MonoApp` in the page. */
+  inner class AppBridge {
+    /** Back with nothing left to close: go to the background like Home, so playback carries on. */
+    @JavascriptInterface
+    fun background() = runOnUiThread { moveTaskToBack(true) }
+  }
+
   /**
    * The file-system path behind a picked folder. Mono reads folders directly,
    * which works for the phone's storage and SD cards (with music access) but
@@ -116,6 +123,7 @@ class MainActivity : TauriActivity() {
     NowPlaying.webView = webView
     webView.addJavascriptInterface(MediaBridge(applicationContext), "MonoAndroid")
     webView.addJavascriptInterface(FolderBridge(), "MonoFolders")
+    webView.addJavascriptInterface(AppBridge(), "MonoApp")
     webView.addJavascriptInterface(UpdateBridge(this, webView).also { it.clean() }, "MonoUpdate")
   }
 

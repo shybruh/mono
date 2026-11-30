@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Updates on Android.** Mono checks for a new version like it does on the desktop, shows it at the top of the player, and downloads it and opens the installer with a tap. Android asks once to allow Mono to install apps.
 - **Run in system tray** (Settings → Playback → Behaviour, desktop). Closing the window hides Mono to the tray and the music keeps playing. Click the tray icon to bring it back, or right-click it for the playing song, play/pause, next, previous and Quit.
 
+### Fixed
+- **Back on Android closed Mono.** Back now closes the open sheet or menu, then full-screen lyrics, then goes from crates to the player. With nothing left to close, Mono goes to the background and keeps playing.
+
 ### Changed
 - **New logo**: a dotted note, two squares and a dot. It's on the app icon, the Android launcher and notification, the title bar and the website. The files are in `docs/brand/`, including `mono-mark.svg` for the mark on its own.
 

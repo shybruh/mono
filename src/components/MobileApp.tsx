@@ -1,3 +1,4 @@
+import { onAndroidBack } from "@/lib/platform";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   AudioWaveform,
@@ -67,6 +68,28 @@ export function MobileApp() {
     }
   };
   const lyrics = useTrackLyrics(lyricsOn || lyricsOpen);
+
+  // Back closes the top-most thing: a sheet or menu, then full-screen lyrics,
+  // then crates (back to the player).
+  const back = useRef<() => boolean>(() => false);
+  back.current = () => {
+    if (document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]')) {
+      // Radix layers close on Escape. Sent to the document without bubbling,
+      // so the page's own Escape handlers (on window) don't also act on it.
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }));
+      return true;
+    }
+    if (lyricsOpen) {
+      setLyricsOpen(false);
+      return true;
+    }
+    if (screen === "crates" && hasTrack) {
+      setScreen("player");
+      return true;
+    }
+    return false;
+  };
+  useEffect(() => onAndroidBack(() => back.current()), []);
 
   // The Android app fires this once the user lets it read their music:
   // scan the folders again and show what's there.
