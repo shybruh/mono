@@ -4,6 +4,7 @@ import { collator } from "./utils";
 
 import type { TrackMeta } from "./api";
 import { formatKey, keySortValue, type KeyNotation } from "./keys";
+import { statOf } from "./stats";
 import { basename, fmtTime } from "./utils";
 
 export type ColId =
@@ -20,6 +21,10 @@ export type ColId =
   | "bitrate"
   | "format"
   | "added"
+  | "liked"
+  | "rating"
+  | "plays"
+  | "played"
   | "time";
 
 export interface CellCtx {
@@ -138,6 +143,46 @@ export const COLUMNS: ColumnDef[] = [
     sort: (m) => m.mtime || null,
   },
   {
+    id: "liked",
+    label: "Liked",
+    width: 34,
+    min: 30,
+    max: 60,
+    text: (m) => (statOf(m.path).liked ? "♥" : ""),
+    sort: (m) => statOf(m.path).likedAt || null,
+  },
+  {
+    id: "rating",
+    label: "Rating",
+    width: 84,
+    min: 78,
+    max: 120,
+    text: (m) => "★".repeat(statOf(m.path).rating ?? 0),
+    sort: (m) => statOf(m.path).rating || null,
+  },
+  {
+    id: "plays",
+    label: "Plays",
+    width: 56,
+    min: 44,
+    max: 100,
+    align: "right",
+    text: (m) => String(statOf(m.path).plays || ""),
+    sort: (m) => statOf(m.path).plays || null,
+  },
+  {
+    id: "played",
+    label: "Last played",
+    width: 96,
+    min: 70,
+    max: 140,
+    text: (m) => {
+      const t = statOf(m.path).lastPlayed;
+      return t ? new Date(t * 1000).toLocaleDateString() : "";
+    },
+    sort: (m) => statOf(m.path).lastPlayed || null,
+  },
+  {
     id: "time",
     label: "Time",
     width: 60,
@@ -151,7 +196,7 @@ export const COLUMNS: ColumnDef[] = [
 
 export const COLUMN = Object.fromEntries(COLUMNS.map((c) => [c.id, c])) as Record<ColId, ColumnDef>;
 
-export const DEFAULT_VISIBLE: ColId[] = ["num", "title", "artist", "album", "bpm", "key", "gain", "time"];
+export const DEFAULT_VISIBLE: ColId[] = ["num", "title", "artist", "album", "bpm", "key", "gain", "liked", "time"];
 
 export interface SortState {
   col: ColId;

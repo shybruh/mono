@@ -60,7 +60,21 @@ export interface SmartCrate {
   name: string;
   matchAll: boolean;
   limit?: number | null;
+  /** What comes first (and survives the limit): newest by default. */
+  order?: "added" | "plays" | "rating" | "played" | "liked" | null;
   rules: SmartRule[];
+}
+
+/** Likes, ratings and play counts, kept by Mono per file path. */
+export interface Stat {
+  liked?: boolean;
+  /** Unix seconds. */
+  likedAt?: number;
+  /** 0 (unrated) to 5. */
+  rating?: number;
+  plays?: number;
+  /** Unix seconds. */
+  lastPlayed?: number;
 }
 
 export interface Config {
@@ -182,6 +196,10 @@ export const api = {
   historyTracks: (days: number) => invoke<TrackMeta[]>("history_tracks", { days }),
   libraryIndex: () => invoke<IndexEntry[]>("library_index"),
   smartTracks: (def: SmartCrate) => invoke<TrackMeta[]>("smart_tracks", { def }),
+  stats: () => invoke<Record<string, Stat>>("stats"),
+  setLiked: (path: string, liked: boolean) => invoke<Stat>("set_liked", { path, liked }),
+  setRating: (path: string, rating: number) => invoke<Stat>("set_rating", { path, rating }),
+  addPlay: (path: string) => invoke<Stat>("add_play", { path }),
   trackMeta: (path: string) => invoke<TrackMeta>("track_meta", { path }),
   waveform: (path: string, buckets: number) => invoke<number[]>("waveform", { path, buckets }),
   cover: (path: string) => invoke<string | null>("cover", { path }),

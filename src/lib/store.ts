@@ -65,15 +65,34 @@ export const EMPTY: never[] = [];
 export type View =
   | { kind: "crate"; path: string; name: string }
   | { kind: "history"; days: number; name: string }
-  | { kind: "smart"; id: string; name: string };
+  | { kind: "smart"; id: string; name: string }
+  | { kind: "liked"; name: string };
+
+export const LIKED: View = { kind: "liked", name: "Liked" };
 
 export const viewKey = (v: View | null) =>
-  !v ? "" : v.kind === "crate" ? `crate:${v.path}` : v.kind === "smart" ? `smart:${v.id}` : `history:${v.days}`;
+  !v
+    ? ""
+    : v.kind === "crate"
+      ? `crate:${v.path}`
+      : v.kind === "smart"
+        ? `smart:${v.id}`
+        : v.kind === "liked"
+          ? "liked"
+          : `history:${v.days}`;
 
 /** Loads the tracks of any view kind. */
 async function fetchView(v: View): Promise<TrackMeta[]> {
   if (v.kind === "crate") return api.tracks(v.path);
   if (v.kind === "history") return api.historyTracks(v.days);
+  if (v.kind === "liked")
+    return api.smartTracks({
+      id: "liked",
+      name: "Liked",
+      matchAll: true,
+      order: "liked",
+      rules: [{ field: "liked", op: "is", value: "1" }],
+    });
   const def = useStore.getState().config?.smartCrates?.find((c) => c.id === v.id);
   return def ? api.smartTracks(def) : [];
 }
@@ -388,6 +407,7 @@ export const useStore = create<Store>((set, get) => ({
       const lastPath = last?.kind === "crate" ? norm(last.path) : null;
       const stillWatched =
         last?.kind === "history" ||
+        last?.kind === "liked" ||
         (last?.kind === "smart" && !!get().config?.smartCrates?.some((c) => c.id === last!.id)) ||
         (lastPath != null && roots.some((r) => lastPath.startsWith(norm(r))));
       if (last && stillWatched) {

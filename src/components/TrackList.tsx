@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
-import { ArrowDown, ArrowUp, AudioLines, AudioWaveform, CloudDownload, ListEnd, ListStart, Tag } from "lucide-react";
+import { ArrowDown, ArrowUp, AudioLines, AudioWaveform, CloudDownload, Heart, ListEnd, ListStart, Star, Tag } from "lucide-react";
 import { fillMissing, needsInfo, useFill } from "@/lib/fill";
 import { analyse, useAnalysis } from "@/lib/analysis";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
+import { setLiked, setRating, statOf, useStats } from "@/lib/stats";
+import { LikeButton, Stars } from "./Rating";
 import { COLUMN, COLUMNS, DEFAULT_VISIBLE, type ColId, type ColumnDef } from "@/lib/columns";
 import {
   ContextMenu,
@@ -15,6 +17,9 @@ import {
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { cn } from "@/lib/utils";
@@ -87,6 +92,8 @@ export function TrackList() {
   const playingPath = useStore((s) => s.track?.meta.path);
   const isPlaying = useStore((s) => s.player.playing);
   const rgMode = useStore((s) => s.config?.rgMode ?? "track");
+  // Likes, ratings and plays live outside the track list: redraw when they change.
+  useStats((s) => s.map);
   const view = useStore((s) => s.view);
   const viewKey = view ? JSON.stringify(view) : "";
   const fill = useFill();
@@ -203,7 +210,7 @@ export function TrackList() {
                       active && "text-foreground",
                     )}
                   >
-                    {c.label}
+                    {c.id === "liked" ? <Heart aria-label="Liked" className="size-3" /> : c.label}
                     {active && <Arrow className="size-3 shrink-0" />}
                   </button>
                   {!compact && handle(c)}
@@ -279,7 +286,7 @@ export function TrackList() {
                       // Touch has no double-click: a tap plays.
                       onClick={compact ? () => useStore.getState().playFromList(i) : undefined}
                       className={cn(
-                        "absolute inset-x-0 grid cursor-default items-center border-l-2 border-transparent px-3 font-mono text-[12px] select-none",
+                        "group/row absolute inset-x-0 grid cursor-default items-center border-l-2 border-transparent px-3 font-mono text-[12px] select-none",
                         chosen && !playing && "bg-accent/70",
                         playing && "border-brand bg-brand-wash text-brand",
                         playing && chosen && "bg-brand-muted/60",
@@ -300,6 +307,20 @@ export function TrackList() {
                               ) : (
                                 c.text(m, { ...ctx, index: i })
                               )}
+                            </span>
+                          );
+                        }
+                        if (c.id === "liked") {
+                          return (
+                            <span key="liked" className="flex pl-2" style={colStart(c)}>
+                              <LikeButton path={m.path} className="size-5 [&_svg]:size-3.5" />
+                            </span>
+                          );
+                        }
+                        if (c.id === "rating") {
+                          return (
+                            <span key="rating" className="flex pl-1.5" style={colStart(c)}>
+                              <Stars path={m.path} className="[&_button]:size-[15px] [&_svg]:size-3" />
                             </span>
                           );
                         }
@@ -356,6 +377,12 @@ function RowMenu({
   const s = useStore.getState;
   const paths = () => s().selectedTracks().map((m) => m.path);
   const n = count > 1 ? ` (${count})` : "";
+  // Likes and ratings of the selection, for the menu's labels and checks.
+  useStats((st) => st.map);
+  const sel = useStore((st) => st.selection);
+  const allLiked = sel.length > 0 && sel.every((p) => statOf(p).liked);
+  const ratings = new Set(sel.map((p) => statOf(p).rating ?? 0));
+  const rating = ratings.size === 1 ? [...ratings][0] : -1;
 
   // Phones: what the long-pressed song needs, sized for fingers and kept
   // clear of the screen edges. Tapping a row already plays it.
@@ -367,6 +394,33 @@ function RowMenu({
           <div className="truncate text-[14px] font-medium">{first ? first.title : `${count} tracks`}</div>
           {first?.artist && <div className="truncate text-xs font-normal text-muted-foreground">{first.artist}</div>}
         </ContextMenuLabel>
+        <ContextMenuSeparator />
+        <div className="flex items-center justify-between px-1.5 py-1">
+          <button
+            aria-label={allLiked ? "Unlike" : "Like"}
+            aria-pressed={allLiked}
+            disabled={!count}
+            onClick={() => setLiked(paths(), !allLiked)}
+            className={cn("flex size-11 items-center justify-center rounded-md [&_svg]:size-5", allLiked ? "text-brand" : "text-muted-foreground")}
+          >
+            <Heart className={cn(allLiked && "fill-current")} />
+          </button>
+          <div role="radiogroup" aria-label="Rating" className="flex">
+            {[1, 2, 3, 4, 5].map((k) => (
+              <button
+                key={k}
+                role="radio"
+                aria-checked={rating === k}
+                aria-label={`${k} star${k > 1 ? "s" : ""}`}
+                disabled={!count}
+                onClick={() => setRating(paths(), k)}
+                className={cn("flex size-9 items-center justify-center [&_svg]:size-5", k <= rating ? "text-brand" : "text-muted-foreground/50")}
+              >
+                <Star className={cn(k <= rating && "fill-current")} />
+              </button>
+            ))}
+          </div>
+        </div>
         <ContextMenuSeparator />
         <ContextMenuItem className={item} disabled={!count} onSelect={() => s().playNext(paths())}>
           <ListStart /> Play next
@@ -409,6 +463,29 @@ function RowMenu({
       <ContextMenuItem disabled={!count} onSelect={() => s().addToQueue(paths())}>
         Add to queue{n}
       </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem disabled={!count} onSelect={() => setLiked(paths(), !allLiked)}>
+        {allLiked ? "Unlike" : "Like"}
+        {n}
+      </ContextMenuItem>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger disabled={!count}>Rating{n}</ContextMenuSubTrigger>
+        <ContextMenuSubContent className="w-40">
+          <ContextMenuRadioGroup value={String(rating)} onValueChange={(v) => setRating(paths(), Number(v))}>
+            {[5, 4, 3, 2, 1].map((k) => (
+              <ContextMenuRadioItem key={k} value={String(k)} className="gap-0.5 text-brand [&_svg]:size-3.5">
+                {Array.from({ length: k }, (_, i) => (
+                  <Star key={i} className="fill-current" />
+                ))}
+              </ContextMenuRadioItem>
+            ))}
+          </ContextMenuRadioGroup>
+          <ContextMenuSeparator />
+          <ContextMenuItem disabled={rating === 0} onSelect={() => setRating(paths(), 0)}>
+            No rating
+          </ContextMenuItem>
+        </ContextMenuSubContent>
+      </ContextMenuSub>
       <ContextMenuSeparator />
       <ContextMenuItem disabled={!count} onSelect={() => s().openTags(paths())}>
         Edit tags{n}

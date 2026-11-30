@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   Folder,
   FolderPlus,
+  Heart,
   History,
   LayoutGrid,
   ListFilter,
@@ -23,11 +24,12 @@ import {
   SlidersVertical,
 } from "lucide-react";
 import { api, type CrateNode, type Lyrics } from "@/lib/api";
-import { EMPTY, useStore, viewKey, type View } from "@/lib/store";
+import { EMPTY, LIKED, useStore, viewKey, type View } from "@/lib/store";
 import { loadLyrics, getOffset } from "@/lib/lrclib";
 import { basename, cn } from "@/lib/utils";
 import { SeekBar } from "./SeekBar";
 import { Chip } from "./NowPlaying";
+import { LikeButton } from "./Rating";
 import { activeLine, LyricsPane } from "./Theater";
 import { TrackList } from "./TrackList";
 import { addFolder } from "./Sidebar";
@@ -104,6 +106,7 @@ function useSource() {
     const m = s.track?.meta;
     if (!m) return s.view?.name ?? "";
     if (s.queueKey?.startsWith("history:")) return s.queueKey === "history:7" ? "Last 7 days" : "Last 30 days";
+    if (s.queueKey === "liked") return "Liked";
     return m.path.split(/[\\/]/).slice(-2, -1)[0] ?? "";
   });
 }
@@ -186,9 +189,14 @@ function PlayerScreen({
       </div>
 
       <div key={m?.path} className="shrink-0 animate-rise">
-        <div className="truncate text-xl leading-tight font-semibold tracking-tight">{m?.title}</div>
-        <div className="mt-0.5 truncate text-sm text-muted-foreground">
-          {m ? [m.artist, m.album].filter(Boolean).join(" — ") || basename(m.path) : ""}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xl leading-tight font-semibold tracking-tight">{m?.title}</div>
+            <div className="mt-0.5 truncate text-sm text-muted-foreground">
+              {m ? [m.artist, m.album].filter(Boolean).join(" — ") || basename(m.path) : ""}
+            </div>
+          </div>
+          {m && <LikeButton always path={m.path} className="-mr-2 size-11 shrink-0 [&_svg]:size-6" />}
         </div>
         {m && (
           <div className="mt-2 flex gap-1.5 overflow-hidden">
@@ -487,6 +495,9 @@ function CratesScreen({ onPlayer }: { onPlayer: () => void }) {
             {n.name}
           </Pill>
         ))}
+        <Pill active={key === "liked"} onClick={() => st().openView(LIKED)} icon={<Heart />}>
+          Liked
+        </Pill>
         {smart.map((c) => {
           const v: View = { kind: "smart", id: c.id, name: c.name };
           return (

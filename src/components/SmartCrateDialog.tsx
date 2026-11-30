@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-type Kind = "text" | "number" | "added";
+type Kind = "text" | "number" | "added" | "liked";
 
 export const SMART_FIELDS: { id: string; label: string; kind: Kind; unit?: string }[] = [
   { id: "title", label: "Title", kind: "text" },
@@ -24,6 +24,18 @@ export const SMART_FIELDS: { id: string; label: string; kind: Kind; unit?: strin
   { id: "bitrate", label: "Bitrate", kind: "number", unit: "kbps" },
   { id: "duration", label: "Length", kind: "number", unit: "min" },
   { id: "added", label: "Added", kind: "added" },
+  { id: "liked", label: "Liked", kind: "liked" },
+  { id: "rating", label: "Rating", kind: "number", unit: "stars" },
+  { id: "plays", label: "Plays", kind: "number" },
+  { id: "played", label: "Last played", kind: "added" },
+];
+
+const ORDERS: { id: NonNullable<SmartCrate["order"]>; label: string }[] = [
+  { id: "added", label: "Newest" },
+  { id: "plays", label: "Most played" },
+  { id: "rating", label: "Highest rated" },
+  { id: "played", label: "Recently played" },
+  { id: "liked", label: "Recently liked" },
 ];
 
 const OPS: Record<Kind, { id: string; label: string }[]> = {
@@ -39,7 +51,11 @@ const OPS: Record<Kind, { id: string; label: string }[]> = {
     { id: "lt", label: "less than" },
     { id: "between", label: "between" },
   ],
-  added: [{ id: "within", label: "in the last" }],
+  added: [
+    { id: "within", label: "in the last" },
+    { id: "notWithin", label: "not in the last" },
+  ],
+  liked: [{ id: "is", label: "is" }],
 };
 
 const kindOf = (field: string): Kind => SMART_FIELDS.find((f) => f.id === field)?.kind ?? "text";
@@ -114,7 +130,7 @@ export function SmartCrateDialog() {
                     value={r.field}
                     onValueChange={(v) => {
                       const k = kindOf(v);
-                      setRule(i, { field: v, op: kind === k ? r.op : OPS[k][0].id, value: "", value2: null });
+                      setRule(i, { field: v, op: kind === k ? r.op : OPS[k][0].id, value: k === "liked" ? "1" : "", value2: null });
                     }}
                   >
                     <SelectTrigger size="sm" className="w-32">
@@ -140,13 +156,25 @@ export function SmartCrateDialog() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Input
-                    value={r.value}
-                    onChange={(e) => setRule(i, { value: e.target.value })}
-                    placeholder={kind === "text" ? (r.field === "key" ? "Am or 8A" : "text") : "0"}
-                    inputMode={kind === "text" ? undefined : "decimal"}
-                    className="h-8 min-w-0 flex-1 font-mono text-[12px]"
-                  />
+                  {kind === "liked" ? (
+                    <Select value={r.value === "0" ? "0" : "1"} onValueChange={(v) => setRule(i, { value: v })}>
+                      <SelectTrigger size="sm" className="min-w-0 flex-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">yes</SelectItem>
+                        <SelectItem value="0">no</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      value={r.value}
+                      onChange={(e) => setRule(i, { value: e.target.value })}
+                      placeholder={kind === "text" ? (r.field === "key" ? "Am or 8A" : "text") : "0"}
+                      inputMode={kind === "text" ? undefined : "decimal"}
+                      className="h-8 min-w-0 flex-1 font-mono text-[12px]"
+                    />
+                  )}
                   {r.op === "between" && (
                     <>
                       <span className="text-[12px] text-muted-foreground">and</span>
@@ -179,7 +207,20 @@ export function SmartCrateDialog() {
             </button>
           </div>
           <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-            Limit to
+            Sort by
+            <Select value={draft.order ?? "added"} onValueChange={(v) => setDraft({ ...draft, order: v as SmartCrate["order"] })}>
+              <SelectTrigger size="sm" className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ORDERS.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="ml-2">Limit to</span>
             <Input
               value={draft.limit ?? ""}
               onChange={(e) => {
@@ -190,7 +231,6 @@ export function SmartCrateDialog() {
               inputMode="numeric"
               className="h-8 w-20 font-mono text-[12px]"
             />
-            newest tracks
           </div>
         </div>
         <div className="flex justify-end gap-2">

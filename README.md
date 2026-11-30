@@ -43,7 +43,7 @@ Same MP3 in every player, Ryzen 7 5700X3D, Windows 11:
 
 ## Shortcuts
 
-`Space` play/pause · `←` `→` seek (`Shift` for 30 s) · `N` `P` next/previous · `Q` up next · `S` shuffle · `E` equaliser · `[` `]` `\` loop A/B/clear · `0` reset speed and pitch · `R` repeat · `F` theater · `F11` fullscreen · `V` visualiser · `M` mini player · `T` tags · `Ctrl+K` search · `Ctrl+,` settings
+`Space` play/pause · `←` `→` seek (`Shift` for 30 s) · `N` `P` next/previous · `Q` up next · `S` shuffle · `L` like · `E` equaliser · `[` `]` `\` loop A/B/clear · `0` reset speed and pitch · `R` repeat · `F` theater · `F11` fullscreen · `V` visualiser · `M` mini player · `T` tags · `Ctrl+K` search · `Ctrl+,` settings
 
 ## Features
 
@@ -57,6 +57,7 @@ Same MP3 in every player, Ryzen 7 5700X3D, Windows 11:
 - **Mini player** that stays on top (`M`) and scales as you resize it.
 - **Themes**, including frosted glass and your own colours; the accent can follow the album art.
 - **Queue, Play next and shuffle**, plus smart crates built from rules and an album grid.
+- **Likes, star ratings and play counts**, with a Liked crate, and smart crates like "most played" or "five stars, not played this month". They're kept by Mono, so your files stay untouched.
 - **BPM and key detection** (Camelot or musical keys), sortable columns you choose, and multi-select tag editing.
 - **Parametric equaliser** (`E`) with up to 16 draggable bands over a live analyser, your own presets and A/B compare, plus headphone crossfeed and crossfade.
 - **Sleep timer** and resume where you left off, even mid-way through long mixes.
@@ -80,6 +81,7 @@ The same player on your phone, laid out for one hand: the cover and waveform up 
 - **Your folders, again.** It starts with your Music folder; add any other from the phone's storage or SD card.
 - **Synced lyrics** under the cover, or full screen with a tap, looked up online if your files have none.
 - **The full sound side**: equaliser with presets and A/B, crossfeed, crossfade, ReplayGain, speed and pitch.
+- **Likes and ratings**: the heart on the player, stars on a long-press, and your Liked songs a tap away.
 - **Tags, BPM and key**: long-press a song to edit its tags or analyse it.
 - **Light on the battery**: a paused Mono uses next to nothing, and with the screen off it only does what playback needs.
 

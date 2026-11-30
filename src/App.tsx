@@ -13,6 +13,7 @@ import { VisualizerPanel } from "@/components/VisualizerPanel";
 import { CommandPalette } from "@/components/CommandPalette";
 import { QueuePanel } from "@/components/QueuePanel";
 import { startAutoCheck } from "@/lib/updater";
+import { loadStats, startPlayCounting, toggleLiked } from "@/lib/stats";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useCompact } from "@/hooks/useCompact";
 import { MobileApp } from "@/components/MobileApp";
@@ -123,6 +124,10 @@ function useShortcuts() {
         case "S":
           s.toggleShuffle();
           break;
+        case "l":
+        case "L":
+          if (s.track) toggleLiked(s.track.meta.path);
+          break;
         case "Home":
           if (list.length) s.select(0);
           break;
@@ -208,6 +213,8 @@ export default function App() {
   const autoUpdate = useStore((s) => s.config?.autoUpdate);
   useEffect(() => {
     init();
+    loadStats();
+    return startPlayCounting();
   }, [init]);
   useEffect(() => {
     if (autoUpdate !== undefined) startAutoCheck(autoUpdate);

@@ -2,6 +2,7 @@ import { useStore } from "@/lib/store";
 import { basename, cn } from "@/lib/utils";
 import { centreOf } from "@/lib/motion";
 import { LayoutGrid, Rows3 } from "lucide-react";
+import { LikeButton, Stars } from "./Rating";
 
 export function Chip({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
   return (
@@ -28,6 +29,7 @@ export function NowPlaying() {
   const source = (() => {
     if (!m) return view?.name ?? "";
     if (queueKey?.startsWith("history:")) return queueKey === "history:7" ? "Last 7 days" : "Last 30 days";
+    if (queueKey === "liked") return "Liked";
     const dir = m.path.split(/[\\/]/).slice(-2, -1)[0];
     return dir ?? "";
   })();
@@ -64,14 +66,16 @@ export function NowPlaying() {
       </button>
       <div key={m?.path ?? ""} className="min-w-0 flex-1 animate-rise pr-20">
         <div className="truncate text-[11px] text-brand">{source}</div>
-        <div className="mt-0.5 truncate text-lg font-medium leading-tight max-sm:text-base">
-          {m ? m.title : <span className="text-muted-foreground">—</span>}
+        <div className="mt-0.5 flex min-w-0 items-center gap-2 text-lg font-medium leading-tight max-sm:text-base">
+          <span className="truncate">{m ? m.title : <span className="text-muted-foreground">—</span>}</span>
+          {m && <LikeButton always path={m.path} className="size-6 shrink-0 rounded-md [&_svg]:size-4" />}
         </div>
         <div className="truncate text-muted-foreground">
           {m ? [m.artist, m.album].filter(Boolean).join(" — ") || basename(m.path) : " "}
         </div>
         {m && (
-          <div className="mt-2 flex flex-wrap gap-1.5 max-sm:hidden">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 max-sm:hidden">
+            <Stars always path={m.path} className="mr-1 [&_button]:size-4 [&_svg]:size-3.5" />
             {m.bitrate ? <Chip>{m.bitrate} kbps</Chip> : null}
             {khz && <Chip>{khz}</Chip>}
             {m.bitDepth ? <Chip>{m.bitDepth}-bit</Chip> : null}

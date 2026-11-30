@@ -19,9 +19,11 @@ mod media {
 }
 mod meta;
 mod smart;
+mod stats;
 mod tags;
 mod thumbs;
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -48,6 +50,7 @@ pub struct AppState {
     hooks: Sender<Hook>,
     watcher: Mutex<Option<RecommendedWatcher>>,
     data_dir: PathBuf,
+    stats: stats::Stats,
 }
 
 type Res<T> = Result<T, String>;
@@ -141,10 +144,33 @@ async fn smart_tracks(app: AppHandle, def: smart::SmartDef) -> Res<Vec<TrackMeta
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
         let files = library::all_files(&state.config.get().roots);
-        smart::filter(&def, library::metas(&state.meta, &files))
+        smart::filter(&def, library::metas(&state.meta, &files), &state.stats.all())
     })
     .await
     .map_err(err)
+}
+
+// ------------------------------------------------------------------ stats
+
+#[tauri::command]
+fn stats(state: State<AppState>) -> HashMap<String, stats::Stat> {
+    state.stats.all()
+}
+
+#[tauri::command]
+fn set_liked(state: State<AppState>, path: String, liked: bool) -> Res<stats::Stat> {
+    state.stats.set_liked(&path, liked).map_err(err)
+}
+
+#[tauri::command]
+fn set_rating(state: State<AppState>, path: String, rating: u8) -> Res<stats::Stat> {
+    state.stats.update(&path, |s| s.rating = rating.min(5)).map_err(err)
+}
+
+/// Counts a play (the UI calls this once a track has played long enough).
+#[tauri::command]
+fn add_play(state: State<AppState>, path: String) -> Res<stats::Stat> {
+    state.stats.add_play(&path).map_err(err)
 }
 
 #[tauri::command]
@@ -558,6 +584,7 @@ pub fn run() {
                 player: Player::new(tx.clone(), shared.clone()),
                 hooks: hook_tx.clone(),
                 watcher: Mutex::new(None),
+                stats: stats::Stats::load(&data_dir),
                 data_dir,
             });
 
@@ -618,6 +645,10 @@ pub fn run() {
             history_tracks,
             library_index,
             smart_tracks,
+            stats,
+            set_liked,
+            set_rating,
+            add_play,
             track_meta,
             waveform,
             cover,

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { ChevronRight, Folder, FolderOpen, FolderPlus, History, ListFilter, ListMusic, Plus } from "lucide-react";
+import { ChevronRight, Folder, FolderOpen, FolderPlus, Heart, History, ListFilter, ListMusic, Plus } from "lucide-react";
 import { newSmartCrate } from "@/lib/smartCrate";
 import type { CrateNode } from "@/lib/api";
-import { EMPTY, useStore, viewKey, type View } from "@/lib/store";
+import { EMPTY, LIKED, useStore, viewKey, type View } from "@/lib/store";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -270,6 +270,16 @@ function SmartCrates() {
           <Plus className="size-3.5" />
         </button>
       </div>
+      <button
+        onClick={() => s().openView(LIKED)}
+        className={cn(
+          "flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground",
+          current === "liked" && "bg-accent text-foreground",
+        )}
+      >
+        <Heart className="size-4 shrink-0" />
+        Liked
+      </button>
       {smart.map((c) => {
         const v = { kind: "smart" as const, id: c.id, name: c.name };
         return (
