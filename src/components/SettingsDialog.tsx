@@ -120,6 +120,11 @@ function PlaybackPage() {
         <Row label="Resume where you left off">
           <Switch checked={config.resume} onCheckedChange={(v) => setConfig({ resume: v })} />
         </Row>
+        {!isAndroidApp && (
+          <Row label="Run in system tray">
+            <Switch checked={config.tray} onCheckedChange={(v) => setConfig({ tray: v })} />
+          </Row>
+        )}
         <Row label="Seek control">
           <Select value={config.seekStyle} onValueChange={(v) => setConfig({ seekStyle: v as typeof config.seekStyle })}>
             <SelectTrigger size="sm" className="w-28">

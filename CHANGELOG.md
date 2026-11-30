@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - **Likes, ratings and play counts.** Like the playing song with the heart or `L`, and rate songs from one to five stars from the player, the Rating column or the right-click menu (long-press on phones). A play counts once you've listened to half the song or four minutes. **Liked** sits above your smart crates, newest like first. Smart crates gain rules for liked, rating, plays and last played, and can sort by most played, highest rated, recently played or recently liked, for crates like "top 50" or "five stars I haven't heard in a month". New columns: Liked (on by default), Rating, Plays and Last played. All of it is kept in Mono's data folder, so your files aren't changed.
 - **Updates on Android.** Mono checks for a new version like it does on the desktop, shows it at the top of the player, and downloads it and opens the installer with a tap. Android asks once to allow Mono to install apps.
+- **Run in system tray** (Settings → Playback → Behaviour, desktop). Closing the window hides Mono to the tray and the music keeps playing. Click the tray icon to bring it back, or right-click it for the playing song, play/pause, next, previous and Quit.
 
 ### Changed
 - **New logo**: a dotted note, two squares and a dot. It's on the app icon, the Android launcher and notification, the title bar and the website. The files are in `docs/brand/`, including `mono-mark.svg` for the mark on its own.

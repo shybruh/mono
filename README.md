@@ -63,6 +63,7 @@ Same MP3 in every player, Ryzen 7 5700X3D, Windows 11:
 - **Sleep timer** and resume where you left off, even mid-way through long mixes.
 - **Lyrics sync tool** to time your own lyrics, and lyrics in the mini player.
 - **Tag and cover-art editing**, listening history, optional Discord status with album art, and automatic updates.
+- **Runs in the system tray** if you like, with play/pause, next and previous on the tray menu.
 - **Opens with your files**: set Mono as the player for your audio files, and anything you open goes to the window that's already running.
 
 Plays MP3, FLAC, WAV, OGG and M4A/AAC.

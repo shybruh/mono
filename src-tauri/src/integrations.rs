@@ -235,6 +235,7 @@ pub fn spawn(
     discord: bool,
     app_id: String,
     media: Option<crate::media::Media>,
+    #[cfg_attr(mobile, allow(unused_variables))] app: tauri::AppHandle,
 ) {
     std::thread::Builder::new()
         .name("mono-integrations".into())
@@ -259,12 +260,16 @@ pub fn spawn(
                         if let Some(m) = &media {
                             m.track(&meta, playing);
                         }
+                        #[cfg(desktop)]
+                        crate::tray::track(&app, &meta.title, meta.artist.as_deref(), playing);
                         want = Desired { meta: Some(meta), playing, start: now_secs() as i64, art: None };
                     }
                     Ok(Hook::Playing { playing, pos }) => {
                         if let Some(m) = &media {
                             m.playing(playing, pos);
                         }
+                        #[cfg(desktop)]
+                        crate::tray::set_playing(&app, playing);
                         want.playing = playing;
                         want.start = now_secs() as i64 - pos.round() as i64;
                     }

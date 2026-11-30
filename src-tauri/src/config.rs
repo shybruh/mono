@@ -45,6 +45,8 @@ pub struct Config {
     pub auto_update: bool,
     /// "waveform" or "bar".
     pub seek_style: String,
+    /// Keep running in the system tray when the main window is closed.
+    pub tray: bool,
 }
 
 impl Default for Config {
@@ -76,6 +78,7 @@ impl Default for Config {
             crossfeed: 0.0,
             crossfade: 0.0,
             seek_style: "waveform".into(),
+            tray: false,
         }
     }
 }

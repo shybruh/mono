@@ -22,6 +22,8 @@ mod smart;
 mod stats;
 mod tags;
 mod thumbs;
+#[cfg(desktop)]
+mod tray;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -91,6 +93,10 @@ fn update_config(app: AppHandle, state: State<AppState>, patch: serde_json::Valu
             discord: after.discord,
             app_id: after.discord_app_id.clone(),
         });
+    }
+    #[cfg(desktop)]
+    if before.tray != after.tray {
+        tray::set_enabled(&app, after.tray);
     }
     if before.roots != after.roots {
         *state.watcher.lock() = library::watch(&app, &after.roots);
@@ -477,7 +483,7 @@ fn discord_art(state: State<AppState>, path: String, url: Option<String>) {
 }
 
 /// Lets the audio thread save the session before the process exits.
-fn shutdown_and_exit(app: &AppHandle) {
+pub(crate) fn shutdown_and_exit(app: &AppHandle) {
     if let Some(state) = app.try_state::<AppState>() {
         state.player.send(Cmd::Shutdown);
         std::thread::sleep(std::time::Duration::from_millis(150));
@@ -575,6 +581,7 @@ pub fn run() {
                 cfg.discord,
                 cfg.discord_app_id.clone(),
                 media,
+                handle.clone(),
             );
 
             app.manage(AppState {
@@ -618,15 +625,28 @@ pub fn run() {
                 }
             }
 
+            #[cfg(desktop)]
+            {
+                app.manage(tray::Tray::default());
+                tray::set_enabled(&handle, cfg.tray);
+            }
+
             let state = app.state::<AppState>();
             *state.watcher.lock() = library::watch(&handle, &cfg.roots);
             library::spawn_indexer(handle, cfg.roots);
             Ok(())
         })
         .on_window_event(|window, event| match event {
-            // Closing the main window quits, even if the deck is open.
-            tauri::WindowEvent::CloseRequested { .. } if window.label() == "main" => {
-                shutdown_and_exit(window.app_handle());
+            // Closing the main window quits, even if the deck is open, unless
+            // Mono lives in the tray: then it only hides.
+            tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
+                let app = window.app_handle();
+                if app.try_state::<AppState>().map(|s| s.config.get().tray).unwrap_or(false) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    shutdown_and_exit(app);
+                }
             }
             tauri::WindowEvent::Destroyed => {
                 if let Some(state) = window.app_handle().try_state::<AppState>() {

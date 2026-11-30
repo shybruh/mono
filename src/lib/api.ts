@@ -97,6 +97,8 @@ export interface Config {
   metaOnline: boolean;
   autoUpdate: boolean;
   resume: boolean;
+  /** Desktop: closing the main window hides it to the tray. */
+  tray: boolean;
   smartCrates: SmartCrate[];
   /** Custom sub-folder order: parent path → child paths. */
   crateOrder: Record<string, string[]>;
