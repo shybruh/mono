@@ -16,6 +16,7 @@ import { installUpdate, useUpdater } from "@/lib/updater";
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { MonoMark } from "./MonoMark";
 import { useCompact } from "@/hooks/useCompact";
 
 const win = getCurrentWindow();
@@ -114,7 +115,10 @@ export function TitleBar() {
         }
       }}
     >
-      <span className="text-[13px] font-medium tracking-tight">mono</span>
+      <span className="flex items-center gap-1.5 text-[13px] font-medium tracking-tight">
+        <MonoMark className="size-3.5" />
+        mono
+      </span>
       <div className="flex items-center gap-1">
         <UpdateButton />
         <button

@@ -66,7 +66,7 @@ async function checkAndroid(): Promise<{ version: string } | null> {
   const rel = (await r.json()) as { tag_name: string; assets: { name: string; browser_download_url: string }[] };
   const version = rel.tag_name.replace(/^v/, "");
   const asset = rel.assets.find((a) => /_android_arm64\.apk$/.test(a.name));
-  if (!asset || !newer(version, info.version && "0.0.1" /* TEST */)) return null;
+  if (!asset || !newer(version, info.version)) return null;
   apkUrl = asset.browser_download_url;
   return { version };
 }
