@@ -32,7 +32,7 @@
 
 **Library**
 - Folders are the library: sub-folders and playlists show up as crates, which you can reorder by dragging. Nothing to import, and changes on disk are picked up live.
-- Smart crates built from rules, an album grid, and search with `Ctrl+K`.
+- Smart crates built from rules, a sortable album grid, and search with `Ctrl+K`.
 - Likes, 1–5 star ratings and play counts, a Liked crate, and smart-crate rules and sorting that use them. These are stored by Mono, not written to your files.
 - Tag and cover-art editing, including several files at once. Untagged files get artist and title from the file name.
 - Optional online lookup of album info and covers (iTunes), and of lyrics (LRCLIB).
@@ -52,7 +52,7 @@
 - Theater mode with synced lyrics, and a lyrics sync tool for timing your own.
 - Meters: spectrum, spectrogram, oscilloscope, vectorscope, peak and loudness.
 - An always-on-top mini player that scales as you resize it.
-- Black, White or custom themes, optionally translucent (Mica or Acrylic on Windows). The accent can follow the album art.
+- Black, White or custom themes, optionally translucent (Mica or Acrylic on Windows; tinted by the wallpaper on Android). The accent can follow the album art.
 - Columns you choose and sort by.
 
 **System**
