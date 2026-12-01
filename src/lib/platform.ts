@@ -5,6 +5,13 @@
 export const isAndroidApp =
   typeof window !== "undefined" && /Android/i.test(navigator.userAgent) && "__TAURI_INTERNALS__" in window;
 
+/** The desktop app on Windows or macOS, which can show the OS material behind the window. */
+export const canGlass =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && /Windows|Macintosh/i.test(navigator.userAgent);
+
+/** Mica or Acrylic is a choice on Windows only; macOS has one material. */
+export const isWindows = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+
 declare global {
   interface Window {
     /** Android app: the system folder picker (answers with a `mono:folder` event). */

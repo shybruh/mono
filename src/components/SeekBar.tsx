@@ -12,6 +12,8 @@ const BAR = 3;
  * The waveform is the seek bar: always visible, click or drag to scrub.
  * Bars grow in from the left when a new track's envelope arrives.
  */
+const STEP = "order-2 -mx-2 -my-1.5 rounded-md px-2 py-1.5 tabular-nums active:bg-accent";
+
 export function SeekBar({ stacked = false }: { stacked?: boolean } = {}) {
   const track = useStore((s) => s.track);
   // Re-render only when the playhead moves a whole pixel (or a second for the
@@ -161,7 +163,14 @@ export function SeekBar({ stacked = false }: { stacked?: boolean } = {}) {
         stacked ? "flex-wrap justify-between gap-y-1" : "items-center gap-3",
       )}
     >
-      <span className={stacked ? "order-2" : "w-12 text-right"}>{fmtTime(shownPos)}</span>
+      {stacked ? (
+        // Phones: tapping the times steps back / forward 5 s.
+        <button aria-label="Back 5 seconds" onClick={() => api.seekRelative(-5)} className={STEP}>
+          {fmtTime(shownPos)}
+        </button>
+      ) : (
+        <span className="w-12 text-right">{fmtTime(shownPos)}</span>
+      )}
       <div
         ref={zone}
         className={cn("relative flex-1 cursor-pointer touch-none", wave ? "h-12" : "h-3.5", stacked && "order-1 basis-full")}
@@ -195,7 +204,13 @@ export function SeekBar({ stacked = false }: { stacked?: boolean } = {}) {
           </span>
         )}
       </div>
-      <span className={stacked ? "order-3" : "w-12"}>{fmtTime(duration)}</span>
+      {stacked ? (
+        <button aria-label="Forward 5 seconds" onClick={() => api.seekRelative(5)} className={cn(STEP, "order-3")}>
+          {fmtTime(duration)}
+        </button>
+      ) : (
+        <span className="w-12">{fmtTime(duration)}</span>
+      )}
     </div>
   );
 }

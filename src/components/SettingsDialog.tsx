@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { addFolder } from "./Sidebar";
 import { ThemePicker } from "./ThemePicker";
-import { themeById } from "@/lib/theme";
 
 const PAGES = [
   { id: "library", label: "Library", icon: Library },
@@ -252,7 +251,6 @@ function AppearancePage() {
         <Row label="Accent from cover art">
           <Switch
             checked={config.coverAccent}
-            disabled={!themeById(config.theme).coverAccent}
             onCheckedChange={(v) => setConfig({ coverAccent: v })}
           />
         </Row>

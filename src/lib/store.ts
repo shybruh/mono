@@ -15,6 +15,7 @@ import {
 } from "./api";
 import { accentFromImage } from "./accent";
 import { applyTheme, resolveTheme } from "./theme";
+import { canGlass } from "./platform";
 import { best } from "./itunes";
 import { sortTracks, type ColId, type SortState } from "./columns";
 import type { KeyNotation } from "./keys";
@@ -199,7 +200,7 @@ let coverHC: { h: number; c: number } | null = null;
 export function refreshTheme() {
   const c = useStore.getState().config;
   if (!c) return;
-  applyTheme(resolveTheme(c.theme, c.customTheme, coverHC, c.coverAccent));
+  applyTheme(resolveTheme(c.theme, c.customTheme, coverHC, c.coverAccent, c.translucent && canGlass ? c.material : null));
 }
 
 /**

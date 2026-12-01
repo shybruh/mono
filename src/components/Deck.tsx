@@ -5,7 +5,8 @@ import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu } from "@tauri-apps/api/menu";
 import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi";
-import { THEMES } from "@/lib/theme";
+import { THEMES, themeById } from "@/lib/theme";
+import { canGlass } from "@/lib/platform";
 import { getOffset, loadLyrics } from "@/lib/lrclib";
 import type { Lyrics } from "@/lib/api";
 import { PeakMeter, Scope, Spectrogram, Spectrum, Vectorscope, fmtDb, useReadout } from "./meters/Meters";
@@ -117,7 +118,7 @@ export function Deck() {
   const duration = useStore((s) => s.duration);
   const [pinned, setPinned] = useState(true);
 
-  const theme = config?.theme ?? "zinc";
+  const theme = themeById(config?.theme ?? "black").id;
   const meters = new Set(config?.deckMeters ?? ["spectrum", "peak", "lufs", "cover"]);
 
   // Restore the last size and remember resizes.
@@ -168,6 +169,18 @@ export function Deck() {
         THEMES.map((t) =>
           CheckMenuItem.new({ text: t.label, checked: theme === t.id, action: () => setCfg({ theme: t.id }) }),
         ),
+      ).then(async (items) =>
+        canGlass
+          ? [
+              ...items,
+              await PredefinedMenuItem.new({ item: "Separator" }),
+              await CheckMenuItem.new({
+                text: "Translucent",
+                checked: !!useStore.getState().config?.translucent,
+                action: () => setCfg({ translucent: !useStore.getState().config?.translucent }),
+              }),
+            ]
+          : items,
       ),
     });
     const meterItems = await Submenu.new({

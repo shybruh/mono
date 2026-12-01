@@ -9,11 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Likes, ratings and play counts.** Like the playing song with the heart or `L`, and rate songs from one to five stars from the player, the Rating column or the right-click menu (long-press on phones). A play counts once you've listened to half the song or four minutes. **Liked** sits above your smart crates, newest like first. Smart crates gain rules for liked, rating, plays and last played, and can sort by most played, highest rated, recently played or recently liked, for crates like "top 50" or "five stars I haven't heard in a month". New columns: Liked (on by default), Rating, Plays and Last played. All of it is kept in Mono's data folder, so your files aren't changed.
 - **Updates on Android.** Mono checks for a new version like it does on the desktop, shows it at the top of the player, and downloads it and opens the installer with a tap. Android asks once to allow Mono to install apps.
 - **Run in system tray** (Settings → Playback → Behaviour, desktop). Closing the window hides Mono to the tray and the music keeps playing. Click the tray icon to bring it back, or right-click it for the playing song, play/pause, next, previous and Quit.
+- **Tap the times to skip on phones.** Under the waveform, tap the elapsed time to go back 5 seconds and the total time to go forward 5 seconds.
 
 ### Fixed
+- **Empty song list on Android's first launch** until a crate was tapped. The open crate now refreshes once Mono is allowed to read your music.
 - **Back on Android closed Mono.** Back now closes the open sheet or menu, then full-screen lyrics, then goes from crates to the player. With nothing left to close, Mono goes to the background and keeps playing.
 
 ### Changed
+- **Themes are now Black, White and Custom, and any of them can be translucent.** Translucent is a switch under the themes (Windows and macOS). On Windows you pick the material: Mica, tinted by your wallpaper, or Acrylic, which blurs what's behind the window. Old themes carry over: Zinc, Phosphor and Amber become Black, Paper becomes White, and Glass and Frost become Black and White with Translucent on.
 - **New logo**: a dotted note, two squares and a dot. It's on the app icon, the Android launcher and notification, the title bar and the website. The files are in `docs/brand/`, including `mono-mark.svg` for the mark on its own.
 
 ## [0.8.0] - 2026-11-28

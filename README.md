@@ -52,7 +52,7 @@
 - Theater mode with synced lyrics, and a lyrics sync tool for timing your own.
 - Meters: spectrum, spectrogram, oscilloscope, vectorscope, peak and loudness.
 - An always-on-top mini player that scales as you resize it.
-- Themes, including frosted glass and custom colours. The accent can follow the album art.
+- Black, White or custom themes, optionally translucent (Mica or Acrylic on Windows). The accent can follow the album art.
 - Columns you choose and sort by.
 
 **System**

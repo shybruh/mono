@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useStore, refreshTheme } from "@/lib/store";
 import { THEMES, isHex, themeById, type ThemeColors } from "@/lib/theme";
+import { canGlass, isWindows } from "@/lib/platform";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 let persistTimer: number | undefined;
@@ -58,30 +60,38 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-9 items-center justify-between gap-6">
+      <span className="text-[13px] text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 export function ThemePicker() {
   const config = useStore((s) => s.config);
   if (!config) return null;
-  const active = config.theme;
+  const active = themeById(config.theme).id;
+  const setConfig = useStore.getState().setConfig;
 
   const choose = (id: string) => {
-    if (id !== "custom") return useStore.getState().setConfig({ theme: id });
+    if (id !== "custom") return setConfig({ theme: id });
     // First time on Custom: start from whatever theme is showing now.
     const def = themeById("custom");
     const untouched =
       config.customTheme.bg === def.bg && config.customTheme.fg === def.fg && config.customTheme.accent === def.accent;
     const from = themeById(active);
-    useStore.getState().setConfig({
+    setConfig({
       theme: "custom",
       customTheme:
-        untouched && active !== "custom"
-          ? { bg: from.bg, fg: from.fg, accent: from.accent, glass: !!from.glass }
-          : config.customTheme,
+        untouched && active !== "custom" ? { bg: from.bg, fg: from.fg, accent: from.accent } : config.customTheme,
     });
   };
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {THEMES.map((t) => {
           const colors: ThemeColors = t.id === "custom" ? config.customTheme : t;
           const on = active === t.id;
@@ -101,57 +111,62 @@ export function ThemePicker() {
                   on && "ring-2 ring-brand ring-offset-2 ring-offset-background",
                 )}
                 style={{
-                  // Glass swatches hint at translucency with a soft tinted sheen.
-                  background: colors.glass
-                    ? `linear-gradient(135deg, ${colors.accent}66, ${colors.bg}d9 45%, ${colors.bg}b3 70%, ${colors.fg}33)`
-                    : colors.bg,
+                  background:
+                    canGlass && config.translucent
+                      ? `linear-gradient(135deg, ${colors.accent}66, ${colors.bg}d9 45%, ${colors.bg}b3 70%, ${colors.fg}33)`
+                      : colors.bg,
                 }}
               >
-                <span
-                  className="text-[13px] leading-none font-medium"
-                  style={{ color: colors.fg, fontFamily: t.mono ? "var(--font-mono)" : undefined }}
-                >
+                <span className="text-[13px] leading-none font-medium" style={{ color: colors.fg }}>
                   Aa
                 </span>
                 <span className="size-2.5 rounded-full" style={{ background: colors.accent }} />
-                {on && (
-                  <Check
-                    className="absolute top-1 right-1 size-3"
-                    style={{ color: colors.fg }}
-                  />
-                )}
+                {on && <Check className="absolute top-1 right-1 size-3" style={{ color: colors.fg }} />}
               </span>
               {t.label}
             </button>
           );
         })}
       </div>
-      {active === "custom" && (
-        <div className="pt-1">
-          <ColorField
-            label="Background"
-            value={config.customTheme.bg}
-            onChange={(bg) => setCustom({ ...config.customTheme, bg })}
-          />
-          <ColorField
-            label="Text"
-            value={config.customTheme.fg}
-            onChange={(fg) => setCustom({ ...config.customTheme, fg })}
-          />
-          <ColorField
-            label="Accent"
-            value={config.customTheme.accent}
-            onChange={(accent) => setCustom({ ...config.customTheme, accent })}
-          />
-          <div className="flex min-h-9 items-center justify-between gap-6">
-            <span className="text-[13px] text-muted-foreground">Translucent</span>
-            <Switch
-              checked={!!config.customTheme.glass}
-              onCheckedChange={(glass) => setCustom({ ...config.customTheme, glass })}
+      <div className="pt-1">
+        {active === "custom" && (
+          <>
+            <ColorField
+              label="Background"
+              value={config.customTheme.bg}
+              onChange={(bg) => setCustom({ ...config.customTheme, bg })}
             />
-          </div>
-        </div>
-      )}
+            <ColorField
+              label="Text"
+              value={config.customTheme.fg}
+              onChange={(fg) => setCustom({ ...config.customTheme, fg })}
+            />
+            <ColorField
+              label="Accent"
+              value={config.customTheme.accent}
+              onChange={(accent) => setCustom({ ...config.customTheme, accent })}
+            />
+          </>
+        )}
+        {canGlass && (
+          <Row label="Translucent">
+            <Switch checked={config.translucent} onCheckedChange={(v) => setConfig({ translucent: v })} />
+          </Row>
+        )}
+        {canGlass && isWindows && config.translucent && (
+          <Row label="Material">
+            <Select value={config.material} onValueChange={(v) => setConfig({ material: v as "mica" | "acrylic" })}>
+              <SelectTrigger size="sm" className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="mica">Mica</SelectItem>
+                <SelectItem value="acrylic">Acrylic</SelectItem>
+              </SelectContent>
+            </Select>
+          </Row>
+        )}
+      </div>
     </div>
   );
 }

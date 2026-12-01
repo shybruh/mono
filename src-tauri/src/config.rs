@@ -47,6 +47,10 @@ pub struct Config {
     pub seek_style: String,
     /// Keep running in the system tray when the main window is closed.
     pub tray: bool,
+    /// The OS material (Mica / Acrylic) behind a translucent window.
+    pub translucent: bool,
+    /// "mica" or "acrylic".
+    pub material: String,
 }
 
 impl Default for Config {
@@ -61,7 +65,7 @@ impl Default for Config {
             discord: false,
             discord_app_id: String::new(),
             discord_art: true,
-            theme: "zinc".into(),
+            theme: "black".into(),
             custom_theme: CustomTheme::default(),
             deck_meters: vec!["spectrum".into(), "peak".into(), "lufs".into(), "cover".into()],
             viz_open: false,
@@ -79,6 +83,8 @@ impl Default for Config {
             crossfade: 0.0,
             seek_style: "waveform".into(),
             tray: false,
+            translucent: false,
+            material: "mica".into(),
         }
     }
 }
@@ -89,7 +95,9 @@ pub struct CustomTheme {
     pub bg: String,
     pub fg: String,
     pub accent: String,
-    /// Frosted translucent background (OS blur behind the window).
+    /// Before 0.9: translucency for Custom only. Read once, then moved to
+    /// `Config::translucent`.
+    #[serde(skip_serializing)]
     pub glass: bool,
 }
 
@@ -97,6 +105,23 @@ impl Default for CustomTheme {
     fn default() -> Self {
         Self { bg: "#09090b".into(), fg: "#e4e4e7".into(), accent: "#a78bfa".into(), glass: false }
     }
+}
+
+/// Before 0.9 there were seven themes, two of them translucent ("glass",
+/// "frost"). They map onto Black / White, with translucency as its own setting.
+fn migrate(mut c: Config) -> Config {
+    let (theme, glass) = match c.theme.as_str() {
+        "zinc" | "phosphor" | "amber" => ("black", false),
+        "paper" => ("white", false),
+        "glass" => ("black", true),
+        "frost" => ("white", true),
+        "custom" => ("custom", c.custom_theme.glass),
+        _ => return c,
+    };
+    c.theme = theme.into();
+    c.translucent |= glass;
+    c.custom_theme.glass = false;
+    c
 }
 
 pub struct ConfigStore {
@@ -110,6 +135,7 @@ impl ConfigStore {
         let cfg = std::fs::read_to_string(&path)
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
+            .map(migrate)
             .unwrap_or_default();
         Self { path, cfg: Mutex::new(cfg) }
     }
@@ -143,5 +169,29 @@ impl ConfigStore {
         std::fs::write(&tmp, serde_json::to_vec_pretty(cfg)?)?;
         std::fs::rename(tmp, &self.path)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn load(json: &str) -> Config {
+        migrate(serde_json::from_str(json).unwrap())
+    }
+
+    #[test]
+    fn old_themes_map_to_black_white_and_translucency() {
+        let c = load(r#"{"theme":"glass"}"#);
+        assert_eq!((c.theme.as_str(), c.translucent), ("black", true));
+        let c = load(r#"{"theme":"frost"}"#);
+        assert_eq!((c.theme.as_str(), c.translucent), ("white", true));
+        let c = load(r#"{"theme":"phosphor"}"#);
+        assert_eq!((c.theme.as_str(), c.translucent), ("black", false));
+        let c = load(r##"{"theme":"custom","customTheme":{"bg":"#101010","fg":"#eeeeee","accent":"#ff0000","glass":true}}"##);
+        assert_eq!((c.theme.as_str(), c.translucent, c.custom_theme.bg.as_str()), ("custom", true, "#101010"));
+        assert!(!serde_json::to_string(&c).unwrap().contains("glass"));
+        let c = load(r#"{"theme":"white","translucent":true,"material":"acrylic"}"#);
+        assert_eq!((c.theme.as_str(), c.translucent, c.material.as_str()), ("white", true, "acrylic"));
     }
 }

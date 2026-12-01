@@ -168,7 +168,7 @@
 }
 
 /*
- * Glass / Frost: the page is translucent over the OS blur (set by
+ * Translucent: the page is see-through over the OS material (set by
  * src/lib/theme.ts). Floating layers get their own backdrop blur and a
  * denser fill so text stays legible over whatever is behind the window.
  */

@@ -88,7 +88,10 @@ export interface Config {
   discordAppId: string;
   discordArt: boolean;
   theme: string;
-  customTheme: { bg: string; fg: string; accent: string; glass?: boolean };
+  customTheme: { bg: string; fg: string; accent: string };
+  /** Desktop: the OS material shows through the window. */
+  translucent: boolean;
+  material: "mica" | "acrylic";
   deckMeters: string[];
   vizOpen: boolean;
   vizMeters: string[];

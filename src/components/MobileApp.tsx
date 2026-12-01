@@ -99,7 +99,9 @@ export function MobileApp() {
       const s = useStore.getState();
       await s.refreshCrates();
       const first = useStore.getState().crates[0];
-      if (first && !s.view) s.openView({ kind: "crate", path: first.path, name: first.name });
+      // The open crate was listed before access was granted, so it came up empty.
+      if (s.view) await s.reloadList();
+      else if (first) s.openView({ kind: "crate", path: first.path, name: first.name });
     };
     window.addEventListener("mono:storage", onAccess);
     return () => window.removeEventListener("mono:storage", onAccess);

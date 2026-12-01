@@ -449,7 +449,7 @@ async fn open_deck(app: AppHandle) -> Res<()> {
             .decorations(false)
             .always_on_top(true)
             .resizable(true)
-            // Transparent so the Glass / Frost themes can show the OS blur.
+            // Transparent so a translucent theme can show the OS material.
             .transparent(true)
             .shadow(true)
             .build()

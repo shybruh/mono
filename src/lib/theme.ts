@@ -1,6 +1,7 @@
 // App-wide themes. Every colour in the UI derives from three base colours
-// (see :root in index.css); a theme only decides those three, whether the
-// accent may follow the cover art, and whether the deck uses mono type.
+// (see :root in index.css); a theme only decides those three. Translucency
+// (the OS material behind the window) is a separate setting that works with
+// any of them.
 
 import { Effect, getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -8,29 +9,25 @@ export interface ThemeColors {
   bg: string;
   fg: string;
   accent: string;
-  /** Frosted: translucent surfaces over the OS blur (Acrylic). */
-  glass?: boolean;
 }
 
 export interface ThemePreset extends ThemeColors {
   id: string;
   label: string;
-  /** Accent may be replaced by the cover-art colour. */
-  coverAccent: boolean;
-  mono: boolean;
 }
 
 export const THEMES: ThemePreset[] = [
-  { id: "zinc", label: "Zinc", bg: "#09090b", fg: "#e4e4e7", accent: "#a78bfa", coverAccent: true, mono: false },
-  { id: "paper", label: "Paper", bg: "#f7f7f5", fg: "#1c1917", accent: "#7c3aed", coverAccent: true, mono: false },
-  { id: "phosphor", label: "Phosphor", bg: "#030a05", fg: "#86efac", accent: "#4ade80", coverAccent: false, mono: true },
-  { id: "amber", label: "Amber", bg: "#0c0a07", fg: "#fcd34d", accent: "#f59e0b", coverAccent: false, mono: true },
-  { id: "glass", label: "Glass", bg: "#10121a", fg: "#eef0f6", accent: "#a5b4fc", coverAccent: true, mono: false, glass: true },
-  { id: "frost", label: "Frost", bg: "#eef1f6", fg: "#151821", accent: "#6366f1", coverAccent: true, mono: false, glass: true },
-  { id: "custom", label: "Custom", bg: "#09090b", fg: "#e4e4e7", accent: "#a78bfa", coverAccent: true, mono: false },
+  { id: "black", label: "Black", bg: "#09090b", fg: "#e4e4e7", accent: "#a78bfa" },
+  { id: "white", label: "White", bg: "#fafafa", fg: "#18181b", accent: "#7c3aed" },
+  { id: "custom", label: "Custom", bg: "#09090b", fg: "#e4e4e7", accent: "#a78bfa" },
 ];
 
-export const themeById = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];
+export type Material = "mica" | "acrylic";
+
+/** Themes from before 0.9 map onto the ones left. */
+const LEGACY: Record<string, string> = { zinc: "black", phosphor: "black", amber: "black", glass: "black", paper: "white", frost: "white" };
+
+export const themeById = (id: string) => THEMES.find((t) => t.id === (LEGACY[id] ?? id)) ?? THEMES[0];
 
 function hexToRgb(hex: string): [number, number, number] {
   let h = hex.replace("#", "").trim();
@@ -53,7 +50,8 @@ export const isHex = (v: string) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim(
 
 export interface ResolvedTheme {
   colors: ThemeColors;
-  mono: boolean;
+  /** The OS material behind the window, or null for a solid background. */
+  glass: Material | null;
 }
 
 export function resolveTheme(
@@ -61,25 +59,25 @@ export function resolveTheme(
   custom: ThemeColors | null | undefined,
   coverHC: { h: number; c: number } | null,
   coverAccentOn: boolean,
+  glass: Material | null,
 ): ResolvedTheme {
   const preset = themeById(id);
   const base: ThemeColors =
-    id === "custom" && custom
+    preset.id === "custom" && custom
       ? {
           bg: isHex(custom.bg) ? custom.bg : preset.bg,
           fg: isHex(custom.fg) ? custom.fg : preset.fg,
           accent: isHex(custom.accent) ? custom.accent : preset.accent,
-          glass: !!custom.glass,
         }
-      : { bg: preset.bg, fg: preset.fg, accent: preset.accent, glass: !!preset.glass };
+      : { bg: preset.bg, fg: preset.fg, accent: preset.accent };
 
   let accent = base.accent;
-  if (coverAccentOn && preset.coverAccent && coverHC) {
+  if (coverAccentOn && coverHC) {
     const dark = luminance(base.bg) < 0.4;
     // Near-greyscale covers keep the theme accent rather than turning grey.
     if (coverHC.c >= 0.05) accent = `oklch(${dark ? 0.72 : 0.52} ${coverHC.c} ${coverHC.h})`;
   }
-  return { colors: { ...base, accent }, mono: preset.mono };
+  return { colors: { ...base, accent }, glass };
 }
 
 function accentForeground(accent: string, el: HTMLElement): string {
@@ -94,22 +92,20 @@ function accentForeground(accent: string, el: HTMLElement): string {
   return luminance(hex) > 0.35 ? "#0b0b0c" : "#fafafa";
 }
 
-let glassApplied: boolean | null = null;
+let glassApplied: Material | null | undefined;
 
 /**
- * Turns the OS material behind the window on or off. Windows 11 gets Mica
- * (wallpaper-tinted, smooth while dragging); Windows 10 falls back to
- * Acrylic; macOS uses vibrancy. The first supported effect wins.
+ * Sets the OS material behind the window. Mica is tinted by the wallpaper and
+ * stays smooth while dragging; Acrylic blurs whatever is behind the window.
+ * Mica needs Windows 11, so Windows 10 gets Acrylic; macOS uses vibrancy.
  */
-function setWindowGlass(on: boolean) {
-  if (glassApplied === on) return;
-  glassApplied = on;
+function setWindowGlass(m: Material | null) {
+  if (glassApplied === m) return;
+  glassApplied = m;
   const win = getCurrentWindow();
-  (on
-    ? win.setEffects({ effects: [Effect.Mica, Effect.Acrylic, Effect.HudWindow] })
-    : win.clearEffects()
-  ).catch(() => {
-    glassApplied = null;
+  const effects = m === "acrylic" ? [Effect.Acrylic, Effect.HudWindow] : [Effect.Mica, Effect.Acrylic, Effect.HudWindow];
+  (m ? win.setEffects({ effects }) : win.clearEffects()).catch(() => {
+    glassApplied = undefined;
   });
 }
 
@@ -124,6 +120,7 @@ let transition: { skipTransition: () => void } | null = null;
 export function applyTheme(t: ResolvedTheme) {
   const root = document.documentElement;
   const same =
+    root.dataset.material === (t.glass ?? undefined) &&
     root.style.getPropertyValue("--base-fg") === t.colors.fg &&
     root.style.getPropertyValue("--base-accent") === t.colors.accent &&
     root.style.getPropertyValue("--base-solid") === t.colors.bg;
@@ -140,7 +137,7 @@ export function applyTheme(t: ResolvedTheme) {
 
 function setTheme(t: ResolvedTheme) {
   const root = document.documentElement;
-  const glass = !!t.colors.glass;
+  const glass = !!t.glass;
   const dark = luminance(t.colors.bg) < 0.4;
   root.style.setProperty("--base-solid", t.colors.bg);
   // Glass: the page background lets the OS material show through. Mica is
@@ -151,11 +148,12 @@ function setTheme(t: ResolvedTheme) {
   );
   if (glass) root.dataset.glass = "";
   else delete root.dataset.glass;
-  setWindowGlass(glass);
+  if (t.glass) root.dataset.material = t.glass;
+  else delete root.dataset.material;
+  setWindowGlass(t.glass);
   root.style.setProperty("--base-fg", t.colors.fg);
   root.style.setProperty("--base-accent", t.colors.accent);
   root.style.setProperty("--brand-foreground", accentForeground(t.colors.accent, document.body));
-  root.style.setProperty("--theme-font", t.mono ? "var(--font-mono)" : "var(--font-sans)");
   root.classList.toggle("dark", luminance(t.colors.bg) < 0.4);
   root.style.colorScheme = luminance(t.colors.bg) < 0.4 ? "dark" : "light";
 }
