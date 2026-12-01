@@ -14,9 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - **Empty song list on Android's first launch** until a crate was tapped. The open crate now refreshes once Mono is allowed to read your music.
 - **Back on Android closed Mono.** Back now closes the open sheet or menu, then full-screen lyrics, then goes from crates to the player. With nothing left to close, Mono goes to the background and keeps playing.
+- **Landscape on Android showed the desktop layout**, with window buttons. The phone layout is now used in both orientations.
 
 ### Changed
-- **Themes are now Black, White and Custom, and any of them can be translucent.** Translucent is a switch under the themes (Windows and macOS). On Windows you pick the material: Mica, tinted by your wallpaper, or Acrylic, which blurs what's behind the window. Old themes carry over: Zinc, Phosphor and Amber become Black, Paper becomes White, and Glass and Frost become Black and White with Translucent on.
+- **Themes are now Black, White and Custom, and any of them can be translucent.** Translucent is a switch under the themes (Windows, macOS and Android). On Windows you pick the material: Mica, tinted by your wallpaper, or Acrylic, which blurs what's behind the window. On Android, translucent themes take their colours from your wallpaper and follow it when it changes: a soft wash with Mica, a stronger, more colourful one with Acrylic. The status and navigation bars now follow the theme, so White no longer has dark bars. Old themes carry over: Zinc, Phosphor and Amber become Black, Paper becomes White, and Glass and Frost become Black and White with Translucent on.
 - **New logo**: a dotted note, two squares and a dot. It's on the app icon, the Android launcher and notification, the title bar and the website. The files are in `docs/brand/`, including `mono-mark.svg` for the mark on its own.
 
 ## [0.8.0] - 2026-11-28

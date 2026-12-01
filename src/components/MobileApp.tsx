@@ -377,7 +377,7 @@ function LyricsTheater({ lyrics, onClose }: { lyrics: Lyrics | null | undefined;
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40 flex animate-in flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] fade-in slide-in-from-bottom-6 duration-300">
+    <div className="wall fixed inset-0 z-40 flex animate-in flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom)] fade-in slide-in-from-bottom-6 duration-300">
       {cover && (
         <img
           src={cover}
@@ -468,7 +468,7 @@ function Pill({ active, onClick, icon, children }: { active?: boolean; onClick: 
       onClick={onClick}
       className={cn(
         "flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] whitespace-nowrap transition-colors [&_svg]:size-3.5",
-        active ? "border-foreground bg-foreground text-background" : "text-foreground/85",
+        active ? "border-foreground bg-foreground text-(--base-solid)" : "text-foreground/85",
       )}
     >
       {icon}

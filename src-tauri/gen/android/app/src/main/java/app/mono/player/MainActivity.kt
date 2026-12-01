@@ -3,6 +3,11 @@ package app.mono.player
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.app.WallpaperManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import android.provider.Settings
 import android.os.Build
@@ -14,10 +19,12 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import org.json.JSONArray
 import org.json.JSONObject
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
@@ -46,6 +53,10 @@ class MainActivity : TauriActivity() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
     if (wanted.isNotEmpty()) ActivityCompat.requestPermissions(this, wanted.toTypedArray(), REQUEST_PERMISSIONS)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+      WallpaperManager.getInstance(this).addOnColorsChangedListener(wallpaperListener, Handler(Looper.getMainLooper()))
+    }
   }
 
   /** Android's own folder picker; the chosen folder goes back to the page as a path. */
@@ -87,6 +98,38 @@ class MainActivity : TauriActivity() {
     /** Back with nothing left to close: go to the background like Home, so playback carries on. */
     @JavascriptInterface
     fun background() = runOnUiThread { moveTaskToBack(true) }
+
+    /** The window behind the system bars: the colour, and light or dark bar icons. */
+    @JavascriptInterface
+    fun setLook(bg: String, light: Boolean) = runOnUiThread {
+      val color = try { Color.parseColor(bg) } catch (_: Exception) { Color.parseColor("#09090b") }
+      window.setBackgroundDrawable(ColorDrawable(color))
+      webView?.setBackgroundColor(color)
+      WindowCompat.getInsetsController(window, window.decorView).apply {
+        isAppearanceLightStatusBars = light
+        isAppearanceLightNavigationBars = light
+      }
+    }
+
+    /**
+     * The wallpaper's main colours as a JSON array of hex strings, most
+     * prominent first (empty before Android 8.1). Needs no permission.
+     */
+    @JavascriptInterface
+    fun wallpaperColors(): String {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return "[]"
+      val c = WallpaperManager.getInstance(this@MainActivity).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) ?: return "[]"
+      val hex = listOfNotNull(c.primaryColor, c.secondaryColor, c.tertiaryColor)
+        .map { String.format("#%06x", it.toArgb() and 0xffffff) }
+      return JSONArray(hex).toString()
+    }
+  }
+
+  /** Tells the page when the wallpaper changes, so translucent themes follow it. */
+  private val wallpaperListener = WallpaperManager.OnColorsChangedListener { _, which ->
+    if (which and WallpaperManager.FLAG_SYSTEM != 0) {
+      webView?.evaluateJavascript("window.dispatchEvent(new Event('mono:wallpaper'))", null)
+    }
   }
 
   /**
@@ -128,6 +171,9 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onDestroy() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+      WallpaperManager.getInstance(this).removeOnColorsChangedListener(wallpaperListener)
+    }
     if (NowPlaying.webView === webView) NowPlaying.webView = null
     super.onDestroy()
   }

@@ -176,6 +176,7 @@
   --base-solid: #09090b;
 }
 :root[data-glass] {
+  --primary-foreground: var(--base-solid);
   --popover: color-mix(in oklch, var(--base-solid) 84%, transparent);
   --card: color-mix(in oklch, var(--base-fg) 6%, var(--base-bg));
 }
@@ -191,7 +192,20 @@
   background-color: color-mix(in oklch, var(--base-solid) 84%, transparent);
   backdrop-filter: blur(28px) saturate(1.5);
 }
-:root[data-glass] #root {
+/* Android: the wallpaper wash from src/lib/theme.ts (androidWash). */
+:root[data-android][data-glass] {
+  --wall:
+    radial-gradient(90% 55% at 10% 30%, var(--wall-1), transparent 75%),
+    radial-gradient(90% 55% at 95% 75%, var(--wall-2), transparent 75%),
+    radial-gradient(70% 40% at 40% 100%, var(--wall-3), transparent 80%),
+    var(--wall-base);
+  background: var(--wall);
+}
+/* Full-screen layers cover the page with the same wash. */
+:root[data-android][data-glass] .wall {
+  background: var(--wall);
+}
+:root[data-glass]:not([data-android]) #root {
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--base-fg) 12%, transparent);
 }
 

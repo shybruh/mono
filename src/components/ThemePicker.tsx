@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useStore, refreshTheme } from "@/lib/store";
 import { THEMES, isHex, themeById, type ThemeColors } from "@/lib/theme";
-import { canGlass, isWindows } from "@/lib/platform";
+import { canGlass, canPickMaterial } from "@/lib/platform";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -153,7 +153,7 @@ export function ThemePicker() {
             <Switch checked={config.translucent} onCheckedChange={(v) => setConfig({ translucent: v })} />
           </Row>
         )}
-        {canGlass && isWindows && config.translucent && (
+        {canGlass && canPickMaterial && config.translucent && (
           <Row label="Material">
             <Select value={config.material} onValueChange={(v) => setConfig({ material: v as "mica" | "acrylic" })}>
               <SelectTrigger size="sm" className="w-28">

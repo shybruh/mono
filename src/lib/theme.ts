@@ -4,6 +4,7 @@
 // any of them.
 
 import { Effect, getCurrentWindow } from "@tauri-apps/api/window";
+import { isAndroidApp } from "./platform";
 
 export interface ThemeColors {
   bg: string;
@@ -109,6 +110,49 @@ function setWindowGlass(m: Material | null) {
   });
 }
 
+/** The wallpaper's main colours (Android), most prominent first. */
+function wallpaperColors(): string[] {
+  try {
+    const v = JSON.parse(window.MonoApp?.wallpaperColors?.() ?? "[]");
+    return Array.isArray(v) ? v.filter((c) => typeof c === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const x = p(a.length === 4 ? "#" + [...a.slice(1)].map((c) => c + c).join("") : a);
+  const y = p(b.length === 4 ? "#" + [...b.slice(1)].map((c) => c + c).join("") : b);
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Android has no OS material, so translucent themes paint their own from the
+ * wallpaper's colours: Mica is a soft wash of them, like a heavily blurred
+ * wallpaper; Acrylic is stronger and more colourful. Sets the CSS for it and
+ * returns the base colour, which the system bars use too.
+ */
+function androidWash(m: Material, bg: string, accent: string): string {
+  const cols = wallpaperColors();
+  const [c1, c2 = c1, c3 = c2] = cols.length ? cols : [accent];
+  const [base, blob] = m === "mica" ? [0.14, 0.3] : [0.26, 0.55];
+  const root = document.documentElement.style;
+  const b = mixHex(bg, c1, base);
+  root.setProperty("--wall-base", b);
+  root.setProperty("--wall-1", mixHex(bg, c1, blob));
+  root.setProperty("--wall-2", mixHex(bg, c2, blob));
+  root.setProperty("--wall-3", mixHex(bg, c3, blob * 0.8));
+  return b;
+}
+
+let lastAndroid: ResolvedTheme | null = null;
+if (isAndroidApp) {
+  window.addEventListener("mono:wallpaper", () => {
+    if (lastAndroid?.glass) setTheme(lastAndroid);
+  });
+}
+
 let themed = false;
 let transition: { skipTransition: () => void } | null = null;
 
@@ -142,15 +186,22 @@ function setTheme(t: ResolvedTheme) {
   root.style.setProperty("--base-solid", t.colors.bg);
   // Glass: the page background lets the OS material show through. Mica is
   // already a soft tint, so the overlay stays light to keep it visible.
+  // On Android the page paints the wallpaper wash itself (see androidWash),
+  // so its own surfaces are clear over it.
   root.style.setProperty(
     "--base-bg",
-    glass ? `color-mix(in oklch, ${t.colors.bg} ${dark ? 40 : 45}%, transparent)` : t.colors.bg,
+    !glass ? t.colors.bg : isAndroidApp ? "transparent" : `color-mix(in oklch, ${t.colors.bg} ${dark ? 40 : 45}%, transparent)`,
   );
   if (glass) root.dataset.glass = "";
   else delete root.dataset.glass;
   if (t.glass) root.dataset.material = t.glass;
   else delete root.dataset.material;
-  setWindowGlass(t.glass);
+  if (isAndroidApp) {
+    root.dataset.android = "";
+    lastAndroid = t;
+    const bars = t.glass ? androidWash(t.glass, t.colors.bg, t.colors.accent) : t.colors.bg;
+    window.MonoApp?.setLook?.(bars, !dark);
+  } else setWindowGlass(t.glass);
   root.style.setProperty("--base-fg", t.colors.fg);
   root.style.setProperty("--base-accent", t.colors.accent);
   root.style.setProperty("--brand-foreground", accentForeground(t.colors.accent, document.body));
