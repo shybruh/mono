@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- **The album sort sits in the header** beside the list/grid switch, so it stays in place while the grid scrolls. "Date modified" is no longer cut off.
+
 ## [0.9.0] - 2026-12-02
 
 Likes, ratings and play counts, translucent themes everywhere, and Mono in the system tray.

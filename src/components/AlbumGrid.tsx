@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { centreOf, zoomTransition } from "@/lib/motion";
-import { ArrowDownWideNarrow, ArrowLeft, ArrowUpNarrowWide, Disc3, Play } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Disc3, Play } from "lucide-react";
+import { AlbumSort, useAlbumSort, type Sort } from "./AlbumSort";
+import { useCompact } from "@/hooks/useCompact";
 import { api, type TrackMeta } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { cn, collator, fmtTime } from "@/lib/utils";
@@ -16,32 +17,6 @@ interface Album {
   tracks: TrackMeta[];
   duration: number;
   added: number;
-}
-
-const SORTS = {
-  artist: "Artist",
-  album: "Album",
-  songs: "Songs",
-  year: "Year",
-  length: "Length",
-  added: "Date modified",
-} as const;
-type Sort = keyof typeof SORTS;
-// Sorts whose natural order is largest first.
-const DESC_FIRST = new Set<Sort>(["songs", "year", "length", "added"]);
-
-function loadSort(): { by: Sort; desc: boolean } {
-  try {
-    const v = JSON.parse(localStorage.getItem("mono:albumSort") ?? "null");
-    if (v && v.by in SORTS) return { by: v.by, desc: !!v.desc };
-  } catch {}
-  return { by: "artist", desc: false };
-}
-
-function saveSort(v: { by: Sort; desc: boolean }) {
-  try {
-    localStorage.setItem("mono:albumSort", JSON.stringify(v));
-  } catch {}
 }
 
 function sortAlbums(albums: Album[], by: Sort, desc: boolean): Album[] {
@@ -175,12 +150,10 @@ export function AlbumGrid() {
   const list = useStore((s) => s.list);
   const view = useStore((s) => s.view);
   const grouped = useMemo(() => group(list), [list]);
-  const [sort, setSortState] = useState(loadSort);
+  const sort = useAlbumSort();
   const albums = useMemo(() => sortAlbums(grouped, sort.by, sort.desc), [grouped, sort]);
-  const setSort = (v: { by: Sort; desc: boolean }) => {
-    setSortState(v);
-    saveSort(v);
-  };
+  // On the desktop the sort sits in the header beside the list/grid switch.
+  const compact = useCompact();
   const [open, setOpen] = useState<string | null>(null);
 
   const origin = useRef<{ x: number; y: number } | undefined>(undefined);
@@ -197,27 +170,11 @@ export function AlbumGrid() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
-      <div className="mb-3 flex items-center justify-end gap-1">
-        <Select value={sort.by} onValueChange={(v) => setSort({ by: v as Sort, desc: DESC_FIRST.has(v as Sort) })}>
-          <SelectTrigger size="sm" aria-label="Sort albums by" className="w-32">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(SORTS) as Sort[]).map((k) => (
-              <SelectItem key={k} value={k}>
-                {SORTS[k]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <button
-          aria-label={sort.desc ? "Descending" : "Ascending"}
-          onClick={() => setSort({ ...sort, desc: !sort.desc })}
-          className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4"
-        >
-          {sort.desc ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
-        </button>
-      </div>
+      {compact && (
+        <div className="mb-3 flex justify-end">
+          <AlbumSort />
+        </div>
+      )}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-5">
         {albums.map((a, i) => (
           <div
