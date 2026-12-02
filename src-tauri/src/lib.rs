@@ -395,6 +395,10 @@ fn set_pitch(state: State<AppState>, semitones: f32) {
     state.player.send(Cmd::SetPitch(semitones));
 }
 #[tauri::command]
+fn set_reverb(state: State<AppState>, amount: f32) {
+    state.player.send(Cmd::SetReverb(amount));
+}
+#[tauri::command]
 fn set_volume(state: State<AppState>, volume: f32) {
     state.player.send(Cmd::SetVolume(volume));
 }
@@ -696,6 +700,7 @@ pub fn run() {
             set_loop,
             set_speed,
             set_pitch,
+            set_reverb,
             set_volume,
             set_repeat,
             sync_state,

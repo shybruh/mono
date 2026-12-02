@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Lyrics } from "@/lib/api";
-import { useStore } from "@/lib/store";
+import { livePos, useStore } from "@/lib/store";
 import { chooseVersion, getOffset, loadLyrics, setOffset, versions, type Version } from "@/lib/lrclib";
 import { ListMusic, Loader2, Maximize, Minimize, Minus, Plus, Timer, X } from "lucide-react";
 import { LyricsSync } from "./LyricsSync";
@@ -22,14 +22,49 @@ export function activeLine(lyrics: Lyrics, t: number): number {
   return ans;
 }
 
+/**
+ * The synced line being sung, -1 before the first. Instead of re-checking on
+ * every position update, it schedules the switch for when the next line
+ * starts, and re-syncs whenever the position, play state or speed changes.
+ * Leads by `lead` seconds so the highlight lands with the vocal; a positive
+ * `offset` means the lyrics come later.
+ */
+export function useActiveLine(lyrics: Lyrics | null | undefined, offset: number, lead = 0.25): number {
+  const [idx, setIdx] = useState(-1);
+  useEffect(() => {
+    if (!lyrics?.synced) {
+      setIdx(-1);
+      return;
+    }
+    let timer: number | undefined;
+    const tick = () => {
+      window.clearTimeout(timer);
+      const t = livePos() + lead - offset;
+      const i = activeLine(lyrics, t);
+      setIdx(i);
+      const { player } = useStore.getState();
+      const next = lyrics.lines[i + 1]?.time;
+      if (!player.playing || next == null) return;
+      const ms = ((next - t) / Math.max(0.25, player.speed || 1)) * 1000;
+      timer = window.setTimeout(tick, Math.max(16, ms + 5));
+    };
+    tick();
+    const unsub = useStore.subscribe((s, p) => {
+      if (s.pos !== p.pos || s.player.playing !== p.player.playing || s.player.speed !== p.player.speed) tick();
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsub();
+    };
+  }, [lyrics, offset, lead]);
+  return idx;
+}
+
 export function LyricsPane({ lyrics, offset }: { lyrics: Lyrics; offset: number }) {
-  const pos = useStore((s) => Math.round(s.pos * 10) / 10);
   const scroller = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
   const userScrollAt = useRef(0);
-  // Lead slightly so the highlight lands with the vocal, not after it.
-  // Positive offset = lyrics later.
-  const idx = lyrics.synced ? activeLine(lyrics, pos + 0.25 - offset) : -1;
+  const idx = useActiveLine(lyrics, offset);
 
   // Runs before the follow effect below, so opening mid-song lands on the
   // current line instead of the top.

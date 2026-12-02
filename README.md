@@ -39,7 +39,7 @@
 
 **Playback**
 - Gapless playback, crossfade and ReplayGain (track or album).
-- Waveform seek bar, A–B loop, and separate speed and pitch control.
+- Waveform seek bar, A–B loop, separate speed and pitch control, and reverb, with Nightcore and Slowed presets.
 - Queue, Play next, shuffle, repeat, a sleep timer, and resume from the last position.
 - Listening history.
 
@@ -76,7 +76,7 @@ Formats: MP3, FLAC, WAV, OGG, M4A/AAC.
 | `R` | Repeat | `T` | Tags |
 | `L` | Like | `Ctrl+K` | Search |
 | `[` `]` `\` | Loop A / B / clear | `Ctrl+,` | Settings |
-| `0` | Reset speed and pitch | | |
+| `0` | Reset speed, pitch and reverb | | |
 
 ## Performance
 
@@ -104,7 +104,7 @@ The desktop player adapted to a phone: the player is the home screen, and crates
 - Background playback with notification and lock-screen controls. Works with headset and Bluetooth buttons, and pauses for calls and unplugged headphones.
 - Starts with the Music folder. Other folders can be added from internal storage or an SD card.
 - Synced lyrics under the cover or full screen, looked up online by default.
-- Equaliser, crossfeed, crossfade, ReplayGain, speed and pitch.
+- Equaliser, crossfeed, crossfade, ReplayGain, speed, pitch and reverb.
 - Likes and ratings. Long-press a song to queue it, rate it, edit its tags or detect BPM and key.
 - Minimal background work while paused or with the screen off.
 - In-app updates.

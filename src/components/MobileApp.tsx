@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   Folder,
   FolderPlus,
+  Gauge,
   Heart,
   History,
   LayoutGrid,
@@ -31,11 +32,13 @@ import { basename, cn } from "@/lib/utils";
 import { SeekBar } from "./SeekBar";
 import { Chip } from "./NowPlaying";
 import { LikeButton } from "./Rating";
-import { activeLine, LyricsPane } from "./Theater";
+import { LyricsPane, useActiveLine } from "./Theater";
 import { TrackList } from "./TrackList";
 import { addFolder } from "./Sidebar";
 import { UpdateButton } from "./TitleBar";
 import { PeakMeter, Spectrum } from "./meters/Meters";
+import { SpeedPitchControls, useSpeedPitchChanged } from "./Transport";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 const AlbumGrid = lazy(() => import("./AlbumGrid").then((m) => ({ default: m.AlbumGrid })));
 
@@ -180,6 +183,8 @@ function PlayerScreen({
   const shuffle = useStore((s) => s.shuffle);
   const vizOpen = useStore((s) => s.config?.vizOpen ?? false);
   const eqOn = useStore((s) => !!s.config?.eq.enabled && (s.config.eq.bands.some((b) => b.enabled) || s.config.eq.preamp !== 0));
+  const tempoOn = useSpeedPitchChanged();
+  const [tempoOpen, setTempoOpen] = useState(false);
   const source = useSource();
   const gestures = useCoverGestures(onCrates, onOpenLyrics);
   const m = track?.meta;
@@ -287,6 +292,9 @@ function PlayerScreen({
         <button aria-label="Equaliser" onClick={() => st().setEqOpen(true)} className={cn(eqOn && "text-brand")}>
           <SlidersVertical />
         </button>
+        <button aria-label="Tempo, pitch and reverb" onClick={() => setTempoOpen(true)} className={cn(tempoOn && "text-brand")}>
+          <Gauge />
+        </button>
         <button aria-label="Meters" onClick={() => st().toggleViz()} className={cn(vizOpen && "text-brand")}>
           <AudioWaveform />
         </button>
@@ -294,6 +302,18 @@ function PlayerScreen({
           <Folder />
         </button>
       </div>
+
+      <Sheet open={tempoOpen} onOpenChange={setTempoOpen}>
+        <SheetContent side="bottom" aria-describedby={undefined} className="gap-0 rounded-t-2xl pb-[max(env(safe-area-inset-bottom),1rem)]">
+          <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-border" />
+          <SheetHeader>
+            <SheetTitle className="text-sm font-medium">Tempo, pitch and reverb</SheetTitle>
+          </SheetHeader>
+          <div className="px-4 pb-2">
+            <SpeedPitchControls />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
@@ -322,9 +342,8 @@ function useTrackLyrics(enabled: boolean) {
 /** Three lines around the one being sung, between the track info and the waveform. */
 function LyricsStrip({ lyrics, onOpen }: { lyrics: Lyrics | null | undefined; onOpen: () => void }) {
   const path = useStore((s) => s.track?.meta.path);
-  const pos = useStore((s) => Math.round(s.pos * 10) / 10);
   const offset = path ? getOffset(path) : 0;
-  const idx = lyrics?.synced ? activeLine(lyrics, pos + 0.25 - offset) : -1;
+  const idx = useActiveLine(lyrics, offset);
 
   let lines: { text: string; now?: boolean }[] = [];
   if (lyrics?.synced) {

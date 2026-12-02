@@ -116,7 +116,7 @@ fn key(meta: &TrackMeta) -> u64 {
 /// Automatic lookup result. The version prefix invalidates entries made by
 /// older matching rules.
 fn cache_file(dir: &Path, meta: &TrackMeta) -> PathBuf {
-    dir.join("lyrics").join(format!("v2-{:016x}.json", key(meta)))
+    dir.join("lyrics").join(format!("v3-{:016x}.json", key(meta)))
 }
 
 /// A version the user picked by hand; wins over every other source.

@@ -3,6 +3,7 @@ pub mod meters;
 pub mod output;
 pub mod player;
 pub mod resample;
+pub mod reverb;
 pub mod resume;
 pub mod source;
 pub mod stretch;
@@ -38,6 +39,8 @@ pub enum Cmd {
     SetLoop { a: Option<f64>, b: Option<f64> },
     SetSpeed(f64),
     SetPitch(f32),
+    /// Reverb amount, 0 (off) to 1.
+    SetReverb(f32),
     SetVolume(f32),
     SetReplayGain { mode: String, preamp: f32 },
     SetRepeat(Repeat),

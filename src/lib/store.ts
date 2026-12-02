@@ -104,6 +104,8 @@ interface Store {
   player: PlayerState;
   track: TrackEvent | null;
   pos: number;
+  /** `performance.now()` when `pos` arrived, for estimating the position between updates. */
+  posAt: number;
   duration: number;
   cover: string | null;
 
@@ -186,6 +188,7 @@ const initialPlayer: PlayerState = {
   queue: [],
   speed: 1,
   semitones: 0,
+  reverb: 0,
   volume: 0.8,
   loopA: null,
   loopB: null,
@@ -281,6 +284,7 @@ export const useStore = create<Store>((set, get) => ({
   player: initialPlayer,
   track: null,
   pos: 0,
+  posAt: 0,
   duration: 0,
   cover: null,
 
@@ -370,7 +374,7 @@ export const useStore = create<Store>((set, get) => ({
         set({ list: next });
       }
     });
-    await on.position((p) => set({ pos: p.pos, duration: p.duration || get().duration }));
+    await on.position((p) => set({ pos: p.pos, posAt: performance.now(), duration: p.duration || get().duration }));
 
     if (library) {
       // Files opened while Mono was already running. Explorer launches one
@@ -617,3 +621,11 @@ export const useStore = create<Store>((set, get) => ({
   },
   clearLoop: () => void api.setLoop(null, null),
 }));
+
+/** The playback position now, estimated from the last update while playing. */
+export function livePos(): number {
+  const s = useStore.getState();
+  if (!s.player.playing) return s.pos;
+  const t = s.pos + ((performance.now() - s.posAt) / 1000) * (s.player.speed || 1);
+  return s.duration > 0 ? Math.min(t, s.duration) : t;
+}

@@ -32,10 +32,106 @@ export function TransportButtons({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Tempo with pitch following it, as playing the record faster or slower does. */
+function preset(speed: number, reverb: number) {
+  api.setSpeed(speed);
+  api.setPitch(Math.round(12 * Math.log2(speed) * 10) / 10);
+  api.setReverb(reverb);
+}
+
+export function resetSpeedPitch() {
+  api.setSpeed(1);
+  api.setPitch(0);
+  api.setReverb(0);
+}
+
+const presetBtn = "rounded-md border py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground";
+
+/** Tempo, pitch and reverb with the presets; the desktop popover and the phone sheet. */
+export function SpeedPitchControls() {
+  const speed = useStore((s) => s.player.speed);
+  const semis = useStore((s) => s.player.semitones);
+  const reverb = useStore((s) => s.player.reverb);
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between text-xs">
+          <span className="text-muted-foreground">Tempo</span>
+          <span className="font-mono tabular-nums">{speed.toFixed(2)}×</span>
+        </div>
+        <Slider
+          min={0.5}
+          max={2}
+          step={0.01}
+          value={[speed]}
+          onValueChange={([v]) => {
+            useStore.setState((s) => ({ player: { ...s.player, speed: v } }));
+            api.setSpeed(v);
+          }}
+          onDoubleClick={() => api.setSpeed(1)}
+        />
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between text-xs">
+          <span className="text-muted-foreground">Pitch</span>
+          <span className="font-mono tabular-nums">
+            {semis > 0 ? "+" : semis < 0 ? "−" : ""}
+            {Math.abs(semis).toFixed(1)} st
+          </span>
+        </div>
+        <Slider
+          min={-12}
+          max={12}
+          step={0.1}
+          value={[semis]}
+          onValueChange={([v]) => {
+            useStore.setState((s) => ({ player: { ...s.player, semitones: v } }));
+            api.setPitch(v);
+          }}
+          onDoubleClick={() => api.setPitch(0)}
+        />
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between text-xs">
+          <span className="text-muted-foreground">Reverb</span>
+          <span className="font-mono tabular-nums">{reverb > 0 ? `${Math.round(reverb * 100)}%` : "Off"}</span>
+        </div>
+        <Slider
+          min={0}
+          max={1}
+          step={0.01}
+          value={[reverb]}
+          onValueChange={([v]) => {
+            useStore.setState((s) => ({ player: { ...s.player, reverb: v } }));
+            api.setReverb(v);
+          }}
+          onDoubleClick={() => api.setReverb(0)}
+        />
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        <button onClick={() => preset(1.25, 0)} className={presetBtn}>
+          Nightcore
+        </button>
+        <button onClick={() => preset(0.85, 0.45)} className={presetBtn}>
+          Slowed
+        </button>
+        <button onClick={resetSpeedPitch} className={presetBtn}>
+          Reset
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Whether tempo, pitch or reverb is away from normal. */
+export function useSpeedPitchChanged() {
+  return useStore((s) => Math.abs(s.player.speed - 1) > 0.001 || Math.abs(s.player.semitones) > 0.001 || s.player.reverb > 0);
+}
+
 function SpeedPitch() {
   const speed = useStore((s) => s.player.speed);
   const semis = useStore((s) => s.player.semitones);
-  const changed = Math.abs(speed - 1) > 0.001 || Math.abs(semis) > 0.001;
+  const changed = useSpeedPitchChanged();
   const label = `${speed.toFixed(2)}×${Math.abs(semis) > 0.001 ? ` ${semis > 0 ? "+" : "−"}${Math.abs(semis).toFixed(1)}` : ""}`;
 
   return (
@@ -45,53 +141,8 @@ function SpeedPitch() {
           {label}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="w-72 space-y-4">
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between text-xs">
-            <span className="text-muted-foreground">Tempo</span>
-            <span className="font-mono tabular-nums">{speed.toFixed(2)}×</span>
-          </div>
-          <Slider
-            min={0.5}
-            max={2}
-            step={0.01}
-            value={[speed]}
-            onValueChange={([v]) => {
-              useStore.setState((s) => ({ player: { ...s.player, speed: v } }));
-              api.setSpeed(v);
-            }}
-            onDoubleClick={() => api.setSpeed(1)}
-          />
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between text-xs">
-            <span className="text-muted-foreground">Pitch</span>
-            <span className="font-mono tabular-nums">
-              {semis > 0 ? "+" : semis < 0 ? "−" : ""}
-              {Math.abs(semis).toFixed(1)} st
-            </span>
-          </div>
-          <Slider
-            min={-12}
-            max={12}
-            step={0.1}
-            value={[semis]}
-            onValueChange={([v]) => {
-              useStore.setState((s) => ({ player: { ...s.player, semitones: v } }));
-              api.setPitch(v);
-            }}
-            onDoubleClick={() => api.setPitch(0)}
-          />
-        </div>
-        <button
-          onClick={() => {
-            api.setSpeed(1);
-            api.setPitch(0);
-          }}
-          className="w-full rounded-md border py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          Reset
-        </button>
+      <PopoverContent side="top" align="start" className="w-72">
+        <SpeedPitchControls />
       </PopoverContent>
     </Popover>
   );

@@ -139,6 +139,8 @@ export interface PlayerState {
   queue: string[];
   speed: number;
   semitones: number;
+  /** Reverb amount, 0 (off) to 1. */
+  reverb: number;
   volume: number;
   loopA: number | null;
   loopB: number | null;
@@ -239,6 +241,7 @@ export const api = {
   setLoop: (a: number | null, b: number | null) => invoke<void>("set_loop", { a, b }),
   setSpeed: (speed: number) => invoke<void>("set_speed", { speed }),
   setPitch: (semitones: number) => invoke<void>("set_pitch", { semitones }),
+  setReverb: (amount: number) => invoke<void>("set_reverb", { amount }),
   setVolume: (volume: number) => invoke<void>("set_volume", { volume }),
   setRepeat: (repeat: Repeat) => invoke<void>("set_repeat", { repeat }),
   syncState: () => invoke<void>("sync_state"),

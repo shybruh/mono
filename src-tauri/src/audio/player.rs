@@ -2,7 +2,7 @@
 //!
 //! Pipeline per chunk:  Source (stereo f32 @ file rate)
 //!   -> ReplayGain -> A/B loop wrap -> resample to device rate
-//!   -> tempo/pitch stretch -> ring buffer -> cpal callback
+//!   -> tempo/pitch stretch -> reverb -> EQ, crossfeed -> ring buffer -> cpal callback
 //!
 //! Gapless: the next queue entry is read into memory and its decoder opened a
 //! few seconds before the current one ends. At EOF the pipeline switches
@@ -28,6 +28,7 @@ use super::dsp::{Crossfeed, EqSettings, Equalizer};
 use super::output::{self, Output};
 use super::resume::{self, Positions, Session, LONG_TRACK};
 use super::resample::Resample;
+use super::reverb::Reverb;
 use super::source::Source;
 use super::stretch::Stretch;
 use super::{Cmd, Repeat, Shared};
@@ -36,7 +37,19 @@ use crate::meta::{replaygain_linear, TrackMeta};
 use crate::AppState;
 
 const PREBUFFER_SECS: f64 = 6.0;
+/// Position updates while playing. On phones each one is a trip through the
+/// Android main thread into the web view, and a phone-width seek bar moves
+/// about a pixel a second, so they're sparser there; lyrics schedule their
+/// own line changes between updates.
+#[cfg(not(target_os = "android"))]
 const EMIT_EVERY: Duration = Duration::from_millis(50);
+#[cfg(target_os = "android")]
+const EMIT_EVERY: Duration = Duration::from_millis(250);
+/// How often the decode thread checks a full buffer while playing.
+#[cfg(not(target_os = "android"))]
+const PLAYING_NAP: Duration = Duration::from_millis(10);
+#[cfg(target_os = "android")]
+const PLAYING_NAP: Duration = Duration::from_millis(25);
 /// Position updates while no one's looking.
 const EMIT_HIDDEN: Duration = Duration::from_secs(1);
 
@@ -64,6 +77,7 @@ pub struct PlayerState {
     pub queue: Vec<String>,
     pub speed: f64,
     pub semitones: f32,
+    pub reverb: f32,
     pub volume: f32,
     pub loop_a: Option<f64>,
     pub loop_b: Option<f64>,
@@ -135,6 +149,7 @@ pub struct Engine {
     eq: Equalizer,
     crossfeed_level: f32,
     crossfeed: Crossfeed,
+    reverb: Reverb,
     /// Crossfade length in seconds; 0 keeps playback gapless.
     xf_secs: f64,
     /// Next-track audio decoded ahead for the crossfade overlap.
@@ -206,6 +221,7 @@ impl Engine {
                     eq: Equalizer::new(EqSettings::default(), 48_000),
                     crossfeed_level: 0.0,
                     crossfeed: Crossfeed::new(0.0, 48_000),
+                    reverb: Reverb::new(48_000),
                     xf_secs: 0.0,
                     xf_buf: Vec::new(),
                     xf_carry: Vec::new(),
@@ -229,6 +245,7 @@ impl Engine {
                 self.out_sr = out.sample_rate;
                 self.eq.configure(self.eq_settings.clone(), out.sample_rate);
                 self.crossfeed.configure(self.crossfeed_level, out.sample_rate);
+                self.reverb.configure(self.reverb.amount(), out.sample_rate);
                 let _ = self.analysis_tx.send((acons, out.sample_rate));
                 self.output = Some(out);
             }
@@ -252,11 +269,11 @@ impl Engine {
         loop {
             // Commands wake the thread immediately; these are only fallbacks.
             // Refilling: short naps. Playing with a full buffer: often enough
-            // for ~30 Hz position updates. Paused / stopped: rarely.
+            // for the position updates. Paused / stopped: rarely.
             let wait = if self.wants_audio() {
                 Duration::from_millis(4)
             } else if self.playing {
-                Duration::from_millis(10)
+                PLAYING_NAP
             } else if self.stream_idle {
                 Duration::from_millis(250)
             } else {
@@ -383,6 +400,10 @@ impl Engine {
             }
             Cmd::SetPitch(st) => {
                 self.semitones = st.clamp(-24.0, 24.0);
+                self.emit_state();
+            }
+            Cmd::SetReverb(amount) => {
+                self.reverb.configure(amount, self.out_sr);
                 self.emit_state();
             }
             Cmd::SetVolume(v) => {
@@ -513,6 +534,7 @@ impl Engine {
         if let Some(s) = &mut self.stretch {
             s.reset();
         }
+        self.reverb.reset();
     }
 
     fn load_index(&mut self, index: usize, play: bool) {
@@ -562,8 +584,13 @@ impl Engine {
         let mark = Mark { at: self.produced, gen: cur.gen, index: cur.index, pos };
         self.remember(cur.gen, cur.index, cur.meta.clone(), cur.gain);
         self.marks.push_back(mark);
+        // Show the new track now, as a seek does. Otherwise the display waits
+        // for the device to play its first sample, which never happens while
+        // paused, so skipping while paused left the old track on screen.
+        self.shown = Some(Mark { at: self.shared.consumed.load(Ordering::Acquire).max(self.produced), ..mark });
         self.playing = play;
         self.shared.paused.store(!play, Ordering::Release);
+        self.emit_progress(true);
         self.emit_state();
     }
 
@@ -730,6 +757,7 @@ impl Engine {
             self.pending.extend_from_slice(resampled);
         }
         // Output-stage effects at the device rate.
+        self.reverb.process(&mut self.pending[start..]);
         self.eq.process(&mut self.pending[start..]);
         self.crossfeed.process(&mut self.pending[start..]);
         let frames = (self.pending.len() - start) / 2;
@@ -894,6 +922,7 @@ impl Engine {
                 queue: self.queue.clone(),
                 speed: self.speed,
                 semitones: self.semitones,
+                reverb: self.reverb.amount(),
                 volume: f32::from_bits(self.shared.volume.load(Ordering::Relaxed)),
                 loop_a: self.loop_a,
                 loop_b: self.loop_b,

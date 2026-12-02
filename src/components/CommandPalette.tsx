@@ -1,3 +1,4 @@
+import { resetSpeedPitch } from "./Transport";
 import { useEffect, useMemo, useState } from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { Folder, ListMusic, Music2, CornerDownLeft } from "lucide-react";
@@ -27,7 +28,7 @@ function actions(): Action[] {
     { id: "a", label: "Set loop A", keys: "[", run: s.setA },
     { id: "b", label: "Set loop B", keys: "]", run: s.setB },
     { id: "clear", label: "Clear loop", keys: "\\", run: s.clearLoop },
-    { id: "speed", label: "Reset tempo and pitch", keys: "0", run: () => (api.setSpeed(1), api.setPitch(0)) },
+    { id: "speed", label: "Reset tempo, pitch and reverb", keys: "0", run: resetSpeedPitch },
     { id: "repeat", label: `Repeat: ${s.player.repeat} → next`, keys: "R", run: s.cycleRepeat },
     { id: "viz", label: "Toggle visualiser", keys: "V", run: s.toggleViz },
     { id: "theater", label: "Theater and lyrics", keys: "F", run: () => s.toggleTheater() },

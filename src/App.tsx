@@ -8,7 +8,7 @@ import { TitleBar } from "@/components/TitleBar";
 import { Sidebar, addFolder } from "@/components/Sidebar";
 import { NowPlaying } from "@/components/NowPlaying";
 import { TrackList } from "@/components/TrackList";
-import { Transport } from "@/components/Transport";
+import { Transport, resetSpeedPitch } from "@/components/Transport";
 import { VisualizerPanel } from "@/components/VisualizerPanel";
 import { CommandPalette } from "@/components/CommandPalette";
 import { QueuePanel } from "@/components/QueuePanel";
@@ -147,8 +147,7 @@ function useShortcuts() {
           s.clearLoop();
           break;
         case "0":
-          api.setSpeed(1);
-          api.setPitch(0);
+          resetSpeedPitch();
           break;
         case "n":
         case "N":

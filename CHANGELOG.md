@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Reverb**, in the tempo and pitch popover, from off to a large, washed-out room. Two presets sit beside Reset: **Nightcore** (faster and higher, like a sped-up record) and **Slowed** (slower and lower, with reverb). Reset and `0` clear reverb too. Like tempo and pitch, it lasts until Mono is closed. On phones, the gauge button under the player opens the same controls, which brings tempo and pitch to Android too.
+
+### Fixed
+- **White with Translucent on Android showed dark colours or the accent everywhere** ([#1](https://github.com/shybruh/mono/issues/1)). The wallpaper wash blended the background toward the wallpaper's own colours, so a dark wallpaper turned White dark under dark text, and with no wallpaper colours it used the accent, which with Accent from cover art meant the cover's colour all over. The wash now takes only the wallpaper's hue and keeps the theme's lightness, and falls back to a neutral wash.
+- **Lower CPU use on Android while playing.** Position updates now go to the page 4 times a second instead of 20, and lyrics schedule their own line changes, so they stay on time.
+- **Next and Previous while paused left the old song on screen** until you pressed play. The new song now shows straight away.
+- **Switch knobs were invisible with White and Translucent on**, and faint on the desktop. They now use the theme's solid colour.
+- **Online lyrics from the wrong song.** A lookup could pick a different song with a similar title, such as "Freaks Like Me" for "Freaks", or the same title by another artist. Lyrics are now only used automatically when the artist matches one of the song's credited names and the title matches once remix or edit notes are set aside. Songs looked up before are looked up again with these rules; versions you picked by hand are kept.
+
 ### Changed
 - **The album sort sits in the header** beside the list/grid switch, so it stays in place while the grid scrolls. "Date modified" is no longer cut off.
 
