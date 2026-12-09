@@ -78,6 +78,8 @@ Formats: MP3, FLAC, WAV, OGG, M4A/AAC.
 | `[` `]` `\` | Loop A / B / clear | `Ctrl+,` | Settings |
 | `0` | Reset speed, pitch and reverb | | |
 
+On a Mac, use `⌘` for `Ctrl`. The menu bar has the same actions, with `⌘S` for shuffle, `⌘R` for repeat, `⌘O` to add a folder, `⌘I` to edit tags and `⌃⌘F` for full screen.
+
 ## Performance
 
 Same MP3 in each player, Ryzen 7 5700X3D, Windows 11:

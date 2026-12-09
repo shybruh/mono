@@ -17,6 +17,8 @@ mod media {
         pub fn playing(&self, _playing: bool, _pos: f64) {}
     }
 }
+#[cfg(desktop)]
+mod menu;
 mod meta;
 mod smart;
 mod stats;
@@ -634,6 +636,8 @@ pub fn run() {
                 app.manage(tray::Tray::default());
                 tray::set_enabled(&handle, cfg.tray);
             }
+            #[cfg(target_os = "macos")]
+            menu::install(&handle);
 
             let state = app.state::<AppState>();
             *state.watcher.lock() = library::watch(&handle, &cfg.roots);

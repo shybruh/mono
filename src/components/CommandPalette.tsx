@@ -10,6 +10,7 @@ import { addFolder } from "./Sidebar";
 import { newSmartCrate } from "@/lib/smartCrate";
 import { analyse } from "@/lib/analysis";
 import { basename } from "@/lib/utils";
+import { modKey } from "@/lib/platform";
 
 interface Action {
   id: string;
@@ -42,11 +43,11 @@ function actions(): Action[] {
     },
     { id: "smart", label: "New smart crate", run: () => s.setSmartEdit(newSmartCrate()) },
     { id: "analyse", label: "Analyse BPM and key for this crate", run: () => analyse(s.list.filter((m) => !m.bpm || !m.key)) },
-    { id: "selectall", label: "Select all tracks", keys: "Ctrl A", run: () => s.selectAll() },
+    { id: "selectall", label: "Select all tracks", keys: `${modKey}A`, run: () => s.selectAll() },
     { id: "deck", label: "Micro-deck", keys: "M", run: () => api.openDeck() },
     { id: "tags", label: "Edit tags", keys: "T", run: () => tagPath && s.openTags(tagPath) },
     { id: "folder", label: "Add folder", run: addFolder },
-    { id: "settings", label: "Settings", keys: "Ctrl ,", run: () => s.setSettings(true) },
+    { id: "settings", label: "Settings", keys: `${modKey},`, run: () => s.setSettings(true) },
   ];
 }
 

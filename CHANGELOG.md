@@ -5,8 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+
+Reverb with Nightcore and Slowed presets, tempo and pitch on phones, a macOS menu bar, and fixes for lyrics, Android themes and skipping while paused.
+
 ### Added
 - **Reverb**, in the tempo and pitch popover, from off to a large, washed-out room. Two presets sit beside Reset: **Nightcore** (faster and higher, like a sped-up record) and **Slowed** (slower and lower, with reverb). Reset and `0` clear reverb too. Like tempo and pitch, it lasts until Mono is closed. On phones, the gauge button under the player opens the same controls, which brings tempo and pitch to Android too.
+- **A real menu bar on macOS** ([#2](https://github.com/shybruh/mono/issues/2)). Settings (`⌘,`) sits in the mono menu, and File, View, Playback, Window and Help menus hold the rest of Mono's actions. New shortcuts: `⌘S` shuffle, `⌘R` repeat, `⌘O` add folder, `⌘I` edit tags, `⌃⌘F` full screen. Quit from the menu saves your place like closing the window does. The buttons at the top of the window stay. Shortcut hints show `⌘` instead of Ctrl on a Mac.
 
 ### Fixed
 - **White with Translucent on Android showed dark colours or the accent everywhere** ([#1](https://github.com/shybruh/mono/issues/1)). The wallpaper wash blended the background toward the wallpaper's own colours, so a dark wallpaper turned White dark under dark text, and with no wallpaper colours it used the accent, which with Accent from cover art meant the cover's colour all over. The wash now takes only the wallpaper's hue and keeps the theme's lightness, and falls back to a neutral wash.

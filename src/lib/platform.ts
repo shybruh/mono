@@ -10,6 +10,13 @@ export const canGlass =
   isAndroidApp ||
   (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && /Windows|Macintosh/i.test(navigator.userAgent));
 
+/** The desktop app on macOS, which has the menu bar (src-tauri/src/menu.rs). */
+export const isMacApp =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window && /Macintosh/i.test(navigator.userAgent);
+
+/** How shortcut hints write the Ctrl / ⌘ key. */
+export const modKey = typeof navigator !== "undefined" && /Macintosh/i.test(navigator.userAgent) ? "⌘" : "Ctrl ";
+
 /** Mica or Acrylic is a choice on Windows and Android; macOS has one material. */
 export const canPickMaterial = isAndroidApp || (typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent));
 

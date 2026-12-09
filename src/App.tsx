@@ -18,6 +18,10 @@ import { useFileDrop } from "@/hooks/useFileDrop";
 import { useCompact } from "@/hooks/useCompact";
 import { MobileApp } from "@/components/MobileApp";
 import { useAndroidMedia } from "@/hooks/useAndroidMedia";
+import { listen } from "@tauri-apps/api/event";
+import { isMacApp } from "@/lib/platform";
+import { newSmartCrate } from "@/lib/smartCrate";
+import { analyse } from "@/lib/analysis";
 
 // Screens that aren't on screen at launch load in their own chunks, fetched
 // while the app is idle so opening them later is still instant.
@@ -55,11 +59,17 @@ function isTyping(e: KeyboardEvent) {
   return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 }
 
+/** Keys that have a ⌘ shortcut in the macOS menu bar (src-tauri/src/menu.rs). */
+const MENU_KEYS = new Set([",", "k", "o", "s", "r", "i", "q", "f"]);
+
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useStore.getState();
       const ctrl = e.ctrlKey || e.metaKey;
+      // On a Mac the menu bar owns these ⌘ shortcuts (see useMacMenu); left
+      // alone here, they reach it.
+      if (isMacApp && e.metaKey && MENU_KEYS.has(e.key.toLowerCase())) return;
       if (ctrl && e.key.toLowerCase() === "k") {
         e.preventDefault();
         s.setPalette(!s.palette);
@@ -198,6 +208,61 @@ function useShortcuts() {
   }, []);
 }
 
+/** The track the tag editor and "Like" act on: the selected row, else what's playing. */
+function targetPath() {
+  const s = useStore.getState();
+  return (s.selected != null && s.list[s.selected]?.path) || s.track?.meta.path || null;
+}
+
+/** Runs the macOS menu bar's items (src-tauri/src/menu.rs sends their ids). */
+function useMacMenu() {
+  useEffect(() => {
+    if (!isMacApp) return;
+    const run: Record<string, () => void> = {
+      settings: () => useStore.getState().setSettings(true),
+      palette: () => useStore.getState().setPalette(true),
+      folder: addFolder,
+      smart: () => useStore.getState().setSmartEdit(newSmartCrate()),
+      layout: () => {
+        const s = useStore.getState();
+        s.setLayout(s.layout === "albums" ? "list" : "albums");
+      },
+      viz: () => useStore.getState().toggleViz(),
+      theater: () => useStore.getState().toggleTheater(),
+      queue: () => useStore.getState().setQueueOpen(true),
+      eq: () => useStore.getState().setEqOpen(true),
+      fullscreen: () => useStore.getState().toggleFullscreen(),
+      toggle: () => api.toggle(),
+      next: () => api.next(),
+      prev: () => api.prev(),
+      shuffle: () => useStore.getState().toggleShuffle(),
+      repeat: () => useStore.getState().cycleRepeat(),
+      loopA: () => useStore.getState().setA(),
+      loopB: () => useStore.getState().setB(),
+      loopClear: () => useStore.getState().clearLoop(),
+      resetFx: resetSpeedPitch,
+      like: () => {
+        const p = useStore.getState().track?.meta.path;
+        if (p) toggleLiked(p);
+      },
+      tags: () => {
+        const s = useStore.getState();
+        if (s.selection.length > 1) s.openTags(s.selection);
+        else {
+          const p = targetPath();
+          if (p) s.openTags(p);
+        }
+      },
+      analyse: () => analyse(useStore.getState().list.filter((m) => !m.bpm || !m.key)),
+      deck: () => api.openDeck(),
+    };
+    const un = listen<string>("menu", (e) => run[e.payload]?.());
+    return () => {
+      un.then((f) => f());
+    };
+  }, []);
+}
+
 export default function App() {
   const init = useStore((s) => s.init);
   const hasRoots = useStore((s) => (s.config ? s.config.roots.length > 0 : true));
@@ -219,6 +284,7 @@ export default function App() {
     if (autoUpdate !== undefined) startAutoCheck(autoUpdate);
   }, [autoUpdate]);
   useShortcuts();
+  useMacMenu();
   useFileDrop();
   useAndroidMedia();
   const dropping = useStore((s) => s.dropping);

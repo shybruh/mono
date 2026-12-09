@@ -18,6 +18,7 @@ import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { MonoMark } from "./MonoMark";
 import { useCompact } from "@/hooks/useCompact";
+import { modKey } from "@/lib/platform";
 
 const win = getCurrentWindow();
 
@@ -125,7 +126,7 @@ export function TitleBar() {
           onClick={() => useStore.getState().setPalette(true)}
           className="mr-1 rounded border bg-secondary/60 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground hover:text-foreground"
         >
-          Ctrl K
+          {modKey}K
         </button>
         <IconBtn label="Visualiser" active={vizOpen} onClick={() => useStore.getState().toggleViz()}>
           <AudioWaveform />
