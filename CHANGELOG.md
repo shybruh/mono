@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+Shuffle from the whole library, and your chosen columns on phones.
+
+### Added
+- **Shuffle from the whole library** ([#3](https://github.com/shybruh/mono/issues/3)). Settings → Playback → Shuffle from: **This crate** (as before, and the default) or **Whole library**, which mixes in songs from every watched folder while you start from any crate. Each song comes up once, and turning shuffle off goes back to the crate you played from.
+
+### Fixed
+- **Phones only showed the #, Title and Time columns** ([#4](https://github.com/shybruh/mono/issues/4)), whatever you picked. Columns chosen by long-pressing the list header now show, and the list scrolls sideways when they don't all fit. Phones keep their own column choice, starting from #, Title and Time, so the desktop's wider set doesn't crowd them.
+
 ## [1.0.0] - 2026-12-09
 
 Reverb with Nightcore and Slowed presets, tempo and pitch on phones, a macOS menu bar, and fixes for lyrics, Android themes and skipping while paused.

@@ -124,6 +124,28 @@ function PlaybackPage() {
             <Switch checked={config.tray} onCheckedChange={(v) => setConfig({ tray: v })} />
           </Row>
         )}
+        <Row label="Shuffle from">
+          <Select
+            value={config.shuffleScope}
+            onValueChange={async (v) => {
+              await setConfig({ shuffleScope: v as typeof config.shuffleScope });
+              // Shuffle is on: redraw what's coming up from the new choice.
+              const s = useStore.getState();
+              if (s.shuffle) {
+                s.toggleShuffle();
+                s.toggleShuffle();
+              }
+            }}
+          >
+            <SelectTrigger size="sm" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="crate">This crate</SelectItem>
+              <SelectItem value="library">Whole library</SelectItem>
+            </SelectContent>
+          </Select>
+        </Row>
         <Row label="Seek control">
           <Select value={config.seekStyle} onValueChange={(v) => setConfig({ seekStyle: v as typeof config.seekStyle })}>
             <SelectTrigger size="sm" className="w-28">

@@ -45,6 +45,21 @@ function shuffled<T>(a: T[]): T[] {
   return out;
 }
 
+/**
+ * What shuffle draws from: `paths` itself, or with "library" every track in
+ * the watched folders as well (each once). Falls back to `paths` while the
+ * library is still being indexed.
+ */
+async function shufflePool(paths: string[], scope: string | undefined): Promise<string[]> {
+  if (scope !== "library") return paths;
+  try {
+    const all = (await api.libraryIndex()).map((e) => e.path);
+    return all.length ? [...new Set([...paths, ...all])] : paths;
+  } catch {
+    return paths;
+  }
+}
+
 /** Applies the current sort to a folder-ordered list. */
 function arrange(base: TrackMeta[]): TrackMeta[] {
   const s = useStore.getState();
@@ -482,14 +497,18 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   playFromList: (i) => {
-    const { list, view, shuffle } = get();
+    const { list, view, shuffle, config } = get();
     if (!list[i]) return;
     const paths = list.map((m) => m.path);
-    set({ queueKey: viewKey(view), selected: i, userQueueEnd: null });
+    const library = shuffle && config?.shuffleScope === "library";
+    // A library-wide queue isn't this list's, so it isn't kept in step with it.
+    set({ queueKey: library ? null : viewKey(view), selected: i, userQueueEnd: null });
     if (shuffle) {
-      const rest = shuffled(paths.filter((_, k) => k !== i));
       set({ unshuffled: paths });
-      api.playQueue([paths[i], ...rest], 0);
+      void shufflePool(paths, config?.shuffleScope).then((pool) => {
+        const rest = shuffled(pool.filter((p) => p !== paths[i]));
+        api.playQueue([paths[i], ...rest], 0);
+      });
     } else {
       set({ unshuffled: null });
       api.playQueue(paths, i);
@@ -531,9 +550,13 @@ export const useStore = create<Store>((set, get) => ({
     if (player.index == null || !player.queue.length) return;
     const cur = player.queue[player.index];
     if (on) {
-      const upcoming = shuffled(player.queue.slice(player.index + 1));
+      const head = player.queue.slice(0, player.index + 1);
+      const index = player.index;
       set({ unshuffled: player.queue, userQueueEnd: null });
-      get().setQueueOrder([...player.queue.slice(0, player.index + 1), ...upcoming], player.index);
+      void shufflePool(player.queue.slice(index + 1), get().config?.shuffleScope).then((pool) => {
+        const done = new Set(head);
+        get().setQueueOrder([...head, ...shuffled(pool.filter((p) => !done.has(p)))], index);
+      });
     } else if (unshuffled) {
       const at = unshuffled.indexOf(cur);
       set({ unshuffled: null, userQueueEnd: null });

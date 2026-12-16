@@ -48,14 +48,20 @@ function persist(key: string, v: unknown) {
 
 const DEFAULT_WIDTHS = Object.fromEntries(COLUMNS.map((c) => [c.id, c.width])) as Record<ColId, number>;
 
-/** Visible columns (registry order, Time last) and their widths, remembered. */
-function useColumns() {
+/** Phones start with number, title and time; other columns can be added. */
+const PHONE_VISIBLE: ColId[] = ["num", "title", "time"];
+
+/**
+ * Visible columns (registry order, Time last) and their widths, remembered.
+ * Phones keep their own choice of columns, since the desktop's would crowd them.
+ */
+function useColumns(visibleKey: string, defaults: ColId[], resizable: boolean) {
   const [visible, setVisible] = useState<ColId[]>(() => {
     try {
-      const v = JSON.parse(localStorage.getItem("mono.layout.visible") ?? "null");
-      return Array.isArray(v) ? v.filter((id) => id in COLUMN) : DEFAULT_VISIBLE;
+      const v = JSON.parse(localStorage.getItem(visibleKey) ?? "null");
+      return Array.isArray(v) ? v.filter((id) => id in COLUMN) : defaults;
     } catch {
-      return DEFAULT_VISIBLE;
+      return defaults;
     }
   });
   const [widths, setWidths] = useState<Record<ColId, number>>(() => load("mono.layout.widths", DEFAULT_WIDTHS));
@@ -64,7 +70,7 @@ function useColumns() {
   const toggle = (id: ColId) => {
     const next = visible.includes(id) ? visible.filter((v) => v !== id) : [...visible, id];
     setVisible(next);
-    persist("mono.layout.visible", next);
+    persist(visibleKey, next);
   };
   const setWidth = (id: ColId, w: number) => {
     setWidths((prev) => {
@@ -74,10 +80,13 @@ function useColumns() {
     });
   };
   const reset = () => {
-    setVisible(DEFAULT_VISIBLE);
-    setWidths(DEFAULT_WIDTHS);
-    persist("mono.layout.visible", DEFAULT_VISIBLE);
-    persist("mono.layout.widths", DEFAULT_WIDTHS);
+    setVisible(defaults);
+    persist(visibleKey, defaults);
+    // Phones don't resize columns, so their reset leaves the desktop's widths alone.
+    if (resizable) {
+      setWidths(DEFAULT_WIDTHS);
+      persist("mono.layout.widths", DEFAULT_WIDTHS);
+    }
   };
   return { cols, visible, widths, toggle, setWidth, reset };
 }
@@ -100,18 +109,32 @@ export function TrackList() {
   const analysing = useAnalysis();
   const missing = useMemo(() => list.filter(needsInfo).length, [list]);
   const selSet = useMemo(() => new Set(selection), [selection]);
-  const columns = useColumns();
-  const { visible, widths, toggle, setWidth, reset } = columns;
+  const desktopColumns = useColumns("mono.layout.visible", DEFAULT_VISIBLE, true);
+  const phoneColumns = useColumns("mono.layout.visible.phone", PHONE_VISIBLE, false);
   const compact = useCompact();
-  // Phones: number, title (taking the room) and time only.
-  const cols = compact ? columns.cols.filter((c) => c.id === "num" || c.id === "title" || c.id === "time") : columns.cols;
+  const columns = compact ? phoneColumns : desktopColumns;
+  const { visible, widths, toggle, setWidth, reset } = columns;
+  const cols = columns.cols;
   const header = useRef<HTMLDivElement>(null);
 
   // Time (when shown) is pinned right with spare space before it; flexible
   // text columns shrink toward their minimum when the window is narrow.
+  // Phones: the title takes the room left over, other columns a set width,
+  // and the list scrolls sideways when they don't all fit.
   const hasTime = cols.some((c) => c.id === "time");
+  const PHONE_TITLE = 140;
+  const phoneWidth = (c: ColumnDef) => (c.flex ? 110 : c.width);
   const track = (c: ColumnDef) =>
-    compact && c.id === "title" ? "minmax(0,1fr)" : c.flex ? `minmax(${c.min}px,${widths[c.id]}px)` : `${widths[c.id]}px`;
+    compact
+      ? c.id === "title"
+        ? `minmax(${PHONE_TITLE}px,1fr)`
+        : `${phoneWidth(c)}px`
+      : c.flex
+        ? `minmax(${c.min}px,${widths[c.id]}px)`
+        : `${widths[c.id]}px`;
+  const minWidth = compact
+    ? cols.reduce((sum, c) => sum + (c.id === "title" ? PHONE_TITLE : phoneWidth(c)), 0) + PAD
+    : undefined;
   const template = {
     gridTemplateColumns: [
       ...cols.filter((c) => c.id !== "time").map(track),
@@ -186,13 +209,13 @@ export function TrackList() {
       : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className={cn("flex min-h-0 flex-1 flex-col", compact ? "overflow-x-auto overflow-y-hidden" : "overflow-hidden")}>
       <ContextMenu>
         <ContextMenuTrigger asChild>
           <div
             ref={header}
             className="grid shrink-0 border-l-2 border-transparent py-1.5 pr-6 pl-3 font-mono text-[11px] text-muted-foreground/60 select-none"
-            style={template}
+            style={{ ...template, minWidth }}
           >
             {cols.map((c) => {
               const active = sort?.col === c.id;
@@ -261,6 +284,7 @@ export function TrackList() {
           <div
             ref={scroller}
             className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]"
+            style={{ minWidth }}
             onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
           >
             {!loading && list.length > 0 && (

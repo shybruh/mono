@@ -45,6 +45,9 @@ pub struct Config {
     pub auto_update: bool,
     /// "waveform" or "bar".
     pub seek_style: String,
+    /// What shuffle draws from: "crate" (the list you played from) or
+    /// "library" (every watched folder).
+    pub shuffle_scope: String,
     /// Keep running in the system tray when the main window is closed.
     pub tray: bool,
     /// The OS material (Mica / Acrylic) behind a translucent window.
@@ -82,6 +85,7 @@ impl Default for Config {
             crossfeed: 0.0,
             crossfade: 0.0,
             seek_style: "waveform".into(),
+            shuffle_scope: "crate".into(),
             tray: false,
             translucent: false,
             material: "mica".into(),

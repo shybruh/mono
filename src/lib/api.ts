@@ -110,6 +110,8 @@ export interface Config {
   crossfeed: number;
   crossfade: number;
   seekStyle: "waveform" | "bar";
+  /** What shuffle draws from: the list you played from, or every watched folder. */
+  shuffleScope: "crate" | "library";
 }
 
 export interface LyricLine {
