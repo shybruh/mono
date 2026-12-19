@@ -49,7 +49,7 @@
 - BPM and key detection, shown in Camelot or musical notation.
 
 **Display**
-- Theater mode with synced lyrics, and a lyrics sync tool for timing your own.
+- Theater mode with synced lyrics, a lyrics sync tool for timing your own, and eight full-screen visuals.
 - Meters: spectrum, spectrogram, oscilloscope, vectorscope, peak and loudness.
 - An always-on-top mini player that scales as you resize it.
 - Black, White or custom themes, optionally translucent (Mica or Acrylic on Windows; tinted by the wallpaper on Android). The accent can follow the album art.

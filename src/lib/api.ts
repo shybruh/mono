@@ -247,7 +247,8 @@ export const api = {
   setVolume: (volume: number) => invoke<void>("set_volume", { volume }),
   setRepeat: (repeat: Repeat) => invoke<void>("set_repeat", { repeat }),
   syncState: () => invoke<void>("sync_state"),
-  setMeters: (on: boolean, seq: number) => invoke<void>("set_meters", { on, seq }),
+  /** `fields`: which lists to fill (bit 1 spectrum, 2 scope, 4 stereo). */
+  setMeters: (on: boolean, seq: number, fields: number) => invoke<void>("set_meters", { on, seq, fields }),
 
   openDeck: () => invoke<void>("open_deck"),
   closeDeck: () => invoke<void>("close_deck"),

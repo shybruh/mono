@@ -61,6 +61,9 @@ pub struct Shared {
     pub consumed: AtomicU64,
     pub discard_until: AtomicU64,
     pub meters_on: AtomicBool,
+    /// Which lists the meters on screen read (`meters::FIELD_*`); the rest
+    /// are sent empty.
+    pub meters_fields: AtomicU32,
     pub stream_dead: AtomicBool,
     /// No one's looking (the phone app is in the background or the screen is
     /// off): position updates slow to once a second.
@@ -75,6 +78,7 @@ impl Shared {
             consumed: AtomicU64::new(0),
             discard_until: AtomicU64::new(0),
             meters_on: AtomicBool::new(false),
+            meters_fields: AtomicU32::new(meters::FIELD_ALL),
             stream_dead: AtomicBool::new(false),
             ui_hidden: AtomicBool::new(false),
         }
@@ -84,8 +88,8 @@ impl Shared {
 pub struct Player {
     pub tx: Sender<Cmd>,
     pub shared: Arc<Shared>,
-    /// Per window: (latest request sequence, wants meters).
-    meter_windows: Mutex<HashMap<String, (u64, bool)>>,
+    /// Per window: (latest request sequence, wants meters, lists it reads).
+    meter_windows: Mutex<HashMap<String, (u64, bool, u32)>>,
 }
 
 impl Player {
@@ -100,12 +104,12 @@ impl Player {
     /// Meters run while any window asks for them. Requests older than the
     /// last one seen from that window are ignored, so IPC reordering can't
     /// leave meters stuck off (or on).
-    pub fn set_meters(&self, window: &str, on: bool, seq: u64) {
+    pub fn set_meters(&self, window: &str, on: bool, seq: u64, fields: u32) {
         let mut map = self.meter_windows.lock();
         match map.get(window) {
-            Some((last, _)) if *last >= seq => return,
+            Some((last, _, _)) if *last >= seq => return,
             _ => {
-                map.insert(window.to_owned(), (seq, on));
+                map.insert(window.to_owned(), (seq, on, fields));
             }
         }
         self.refresh(&map);
@@ -118,8 +122,10 @@ impl Player {
         self.refresh(&map);
     }
 
-    fn refresh(&self, map: &HashMap<String, (u64, bool)>) {
-        let any = map.values().any(|(_, on)| *on);
+    fn refresh(&self, map: &HashMap<String, (u64, bool, u32)>) {
+        let any = map.values().any(|(_, on, _)| *on);
+        let fields = map.values().filter(|(_, on, _)| *on).fold(0, |m, (_, _, f)| m | f);
+        self.shared.meters_fields.store(fields, Ordering::Relaxed);
         self.shared.meters_on.store(any, Ordering::Relaxed);
     }
 }

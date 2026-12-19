@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { useMeterCanvas, useMeters } from "@/hooks/useMeters";
+import { NEED_SCOPE, NEED_SPECTRUM, NEED_STEREO, useMeterCanvas, useMeters } from "@/hooks/useMeters";
 import { resolveColor } from "@/lib/accent";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ function colors(el: Element): Palette {
 
 export function Spectrum({ className, grid = false }: { className?: string; grid?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const meters = useMeters();
+  const meters = useMeters(NEED_SPECTRUM);
   useMeterCanvas(ref, (ctx, w, h, el) => {
     const c = colors(el);
     if (grid) {
@@ -70,7 +70,7 @@ export function Spectrum({ className, grid = false }: { className?: string; grid
 
 export function Scope({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const meters = useMeters();
+  const meters = useMeters(NEED_SCOPE);
   useMeterCanvas(ref, (ctx, w, h, el) => {
     const c = colors(el);
     ctx.fillStyle = c.grid;
@@ -173,7 +173,7 @@ export function fmtDb(v: number | null) {
 /** Scrolling frequency-over-time view; history lives in an offscreen canvas. */
 export function Spectrogram({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const meters = useMeters();
+  const meters = useMeters(NEED_SPECTRUM);
   const hist = useRef<HTMLCanvasElement | null>(null);
   const lastAt = useRef(0);
   useMeterCanvas(ref, (ctx, w, h, el) => {
@@ -214,7 +214,7 @@ export function Spectrogram({ className }: { className?: string }) {
 /** Stereo field (goniometer): mono plots vertical, wide stereo spreads out. */
 export function Vectorscope({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const meters = useMeters();
+  const meters = useMeters(NEED_STEREO);
   useMeterCanvas(ref, (ctx, w, h, el) => {
     const c = colors(el);
     const cx = w / 2;

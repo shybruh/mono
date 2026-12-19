@@ -18,8 +18,26 @@ use super::Shared;
 const FFT: usize = 4096;
 const BANDS: usize = 96;
 const SCOPE: usize = 256;
+
+/// The lists a frame carries (bits of `Shared::meters_fields`); the ones no
+/// meter on screen reads go out empty. Peaks and loudness always come.
+pub const FIELD_SPECTRUM: u32 = 1;
+pub const FIELD_SCOPE: u32 = 2;
+pub const FIELD_STEREO: u32 = 4;
+pub const FIELD_ALL: u32 = FIELD_SPECTRUM | FIELD_SCOPE | FIELD_STEREO;
+/// Stereo sample pairs sent per frame. Phones send half: the list is most
+/// of each frame's size, and only the vectorscope and Phosphor read it.
+#[cfg(target_os = "android")]
+const STEREO: usize = 256;
+#[cfg(not(target_os = "android"))]
 const STEREO: usize = 512;
-const FRAME: Duration = Duration::from_micros(16_667);
+/// Analysis frames per second. Phones run at half rate: their visuals draw
+/// at 30 fps, and each frame costs an FFT plus a trip to the page.
+#[cfg(target_os = "android")]
+const FPS: u32 = 30;
+#[cfg(not(target_os = "android"))]
+const FPS: u32 = 60;
+const FRAME: Duration = Duration::from_micros(1_000_000 / FPS as u64);
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -168,7 +186,7 @@ fn run(app: AppHandle, shared: Arc<Shared>, rx: Receiver<(Consumer<f32>, u32)>) 
     // Frames since audio last arrived; once the meters have decayed to the
     // floor the thread stops emitting so an idle window costs nothing.
     let mut quiet_ticks: u32 = 0;
-    const QUIET_LIMIT: u32 = 180; // ~3 s of decay at 60 Hz
+    const QUIET_LIMIT: u32 = FPS * 3; // ~3 s of decay
 
     loop {
         if let Ok((c, s)) = rx.try_recv() {
@@ -221,7 +239,7 @@ fn run(app: AppHandle, shared: Arc<Shared>, rx: Receiver<(Consumer<f32>, u32)>) 
             }
         } else {
             // Feed silence so meters fall naturally while paused.
-            let quiet = (sr as usize / 60).max(1);
+            let quiet = (sr as usize / FPS as usize).max(1);
             for _ in 0..quiet {
                 history.pop_front();
                 history.push_back(0.0);
@@ -234,50 +252,68 @@ fn run(app: AppHandle, shared: Arc<Shared>, rx: Receiver<(Consumer<f32>, u32)>) 
         }
 
         // Peak with ~20 dB/s release.
-        let fall = 10f32.powf(-20.0 / 20.0 / 60.0);
+        let fall = 10f32.powf(-20.0 / 20.0 / FPS as f32);
         for i in 0..2 {
             peak[i] = blk_peak[i].max(peak[i] * fall);
         }
 
-        // Spectrum.
-        for (i, (dst, w)) in fft_in.iter_mut().zip(&window).enumerate() {
-            *dst = history[i] * w;
-        }
-        if fft.process_with_scratch(&mut fft_in, &mut spectrum_buf, &mut scratch).is_ok() {
-            let bin_hz = sr as f32 / FFT as f32;
-            let norm = 2.0 / (FFT as f32 * 0.5);
-            let (lo, hi) = (20f32.ln(), 20_000f32.min(sr as f32 / 2.0).ln());
-            for (b, out) in bands.iter_mut().enumerate() {
-                let f0 = (lo + (hi - lo) * b as f32 / BANDS as f32).exp();
-                let f1 = (lo + (hi - lo) * (b + 1) as f32 / BANDS as f32).exp();
-                let i0 = (f0 / bin_hz).floor() as usize;
-                let i1 = ((f1 / bin_hz).ceil() as usize).max(i0 + 1).min(spectrum_buf.len() - 1);
-                let mut m = 0.0f32;
-                for c in &spectrum_buf[i0.min(spectrum_buf.len() - 1)..=i1] {
-                    m = m.max(c.norm() * norm);
+        // Spectrum, only while something on screen reads it.
+        let fields = shared.meters_fields.load(Ordering::Relaxed);
+        if fields & FIELD_SPECTRUM != 0 {
+            for (i, (dst, w)) in fft_in.iter_mut().zip(&window).enumerate() {
+                *dst = history[i] * w;
+            }
+            if fft.process_with_scratch(&mut fft_in, &mut spectrum_buf, &mut scratch).is_ok() {
+                let bin_hz = sr as f32 / FFT as f32;
+                let norm = 2.0 / (FFT as f32 * 0.5);
+                let (lo, hi) = (20f32.ln(), 20_000f32.min(sr as f32 / 2.0).ln());
+                for (b, out) in bands.iter_mut().enumerate() {
+                    let f0 = (lo + (hi - lo) * b as f32 / BANDS as f32).exp();
+                    let f1 = (lo + (hi - lo) * (b + 1) as f32 / BANDS as f32).exp();
+                    let i0 = (f0 / bin_hz).floor() as usize;
+                    let i1 = ((f1 / bin_hz).ceil() as usize).max(i0 + 1).min(spectrum_buf.len() - 1);
+                    let mut m = 0.0f32;
+                    for c in &spectrum_buf[i0.min(spectrum_buf.len() - 1)..=i1] {
+                        m = m.max(c.norm() * norm);
+                    }
+                    // +4.5 dB/oct tilt so pink-ish music reads flat.
+                    let fc = (f0 * f1).sqrt();
+                    let db = 20.0 * m.max(1e-9).log10() + 4.5 * (fc / 1000.0).log2();
+                    let v = ((db + 72.0) / 72.0).clamp(0.0, 1.0);
+                    // Same attack and release in seconds whatever the frame rate.
+                    let (keep_up, keep_down) = if FPS == 60 { (0.4, 0.86) } else { (0.16, 0.74) };
+                    *out = if v > *out { v * (1.0 - keep_up) + *out * keep_up } else { *out * keep_down + v * (1.0 - keep_down) };
                 }
-                // +4.5 dB/oct tilt so pink-ish music reads flat.
-                let fc = (f0 * f1).sqrt();
-                let db = 20.0 * m.max(1e-9).log10() + 4.5 * (fc / 1000.0).log2();
-                let v = ((db + 72.0) / 72.0).clamp(0.0, 1.0);
-                *out = if v > *out { v * 0.6 + *out * 0.4 } else { *out * 0.86 + v * 0.14 };
             }
         }
 
+        // Three decimals is finer than any meter draws, and the shorter
+        // numbers make each frame a fraction of the size.
+        let r3 = |v: f32| (v * 1000.0).round() / 1000.0;
         let step = (scope_hist.len() / SCOPE).max(1);
-        let scope: Vec<f32> = scope_hist.iter().step_by(step).take(SCOPE).copied().collect();
+        let scope: Vec<f32> = if fields & FIELD_SCOPE != 0 {
+            scope_hist.iter().step_by(step).take(SCOPE).map(|&v| r3(v)).collect()
+        } else {
+            Vec::new()
+        };
+        let stereo: Vec<f32> = if fields & FIELD_STEREO != 0 {
+            stereo_hist.iter().flat_map(|&(l, r)| [r3(l), r3(r)]).collect()
+        } else {
+            Vec::new()
+        };
+        let spectrum: Vec<f32> = if fields & FIELD_SPECTRUM != 0 { bands.iter().map(|&v| r3(v)).collect() } else { Vec::new() };
         let to_db = |x: f32| if x <= 1e-6 { -96.0 } else { 20.0 * x.log10() };
 
         let _ = app.emit(
             "meters",
             Meters {
-                spectrum: bands.clone(),
+                spectrum,
                 scope,
-                stereo: stereo_hist.iter().flat_map(|&(l, r)| [l, r]).collect(),
-                peak_l: to_db(peak[0]),
-                peak_r: to_db(peak[1]),
-                lufs_m: loud.lufs(4),
-                lufs_s: loud.lufs(30),
+                stereo,
+                peak_l: r3(to_db(peak[0])),
+                peak_r: r3(to_db(peak[1])),
+                lufs_m: r3(loud.lufs(4)),
+                lufs_s: r3(loud.lufs(30)),
             },
         );
 

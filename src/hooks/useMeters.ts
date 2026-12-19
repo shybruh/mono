@@ -9,6 +9,18 @@ import { api, on, type Meters } from "@/lib/api";
 // page reloads) can never leave the backend in a stale state.
 const latest: { current: Meters | null; at: number } = { current: null, at: 0 };
 let users = 0;
+
+/**
+ * Which per-frame lists the meters on screen read. The backend leaves the
+ * others empty, which keeps each frame small: on phones, getting a frame to
+ * the page costs more than analysing it. Peaks and loudness always come.
+ */
+export const NEED_SPECTRUM = 1;
+export const NEED_SCOPE = 2;
+export const NEED_STEREO = 4;
+const needCounts = [0, 0, 0];
+const needMask = () => needCounts.reduce((m, n, i) => (n > 0 ? m | (1 << i) : m), 0);
+let sentMask = -1;
 let listening = false;
 let timer: number | undefined;
 let seq = Date.now() * 1000;
@@ -30,17 +42,20 @@ function sync() {
   timer = window.setTimeout(() => {
     // Nothing to draw while the window is hidden (minimised, phone screen off).
     const want = users > 0 && !document.hidden;
-    if (want === sentOn) return;
+    const mask = needMask();
+    if (want === sentOn && (!want || mask === sentMask)) return;
     sentOn = want;
-    api.setMeters(want, ++seq).catch(() => {
+    sentMask = mask;
+    api.setMeters(want, ++seq, mask).catch(() => {
       sentOn = null;
     });
     if (!want) latest.current = null;
   }, 40);
 }
 
-function acquire() {
+function acquire(need: number) {
   users += 1;
+  for (let i = 0; i < needCounts.length; i++) if (need & (1 << i)) needCounts[i] += 1;
   if (!listening) {
     listening = true;
     on.meters((m) => {
@@ -53,25 +68,27 @@ function acquire() {
   sync();
 }
 
-function release() {
+function release(need: number) {
   users = Math.max(0, users - 1);
+  for (let i = 0; i < needCounts.length; i++) if (need & (1 << i)) needCounts[i] = Math.max(0, needCounts[i] - 1);
   sync();
 }
 
 // Self-heal: re-assert the desired state every few seconds while meters are
 // on screen (covers a backend restart during development).
 window.setInterval(() => {
-  if (users > 0 && !document.hidden) api.setMeters(true, ++seq).catch(() => {});
+  if (users > 0 && !document.hidden) api.setMeters(true, ++seq, needMask()).catch(() => {});
 }, 3000);
 document.addEventListener("visibilitychange", sync);
 
-export function useMeters(enabled = true) {
+/** `need`: the NEED_* lists this meter reads. */
+export function useMeters(need = 0, enabled = true) {
   const ref = useRef(latest);
   useEffect(() => {
     if (!enabled) return;
-    acquire();
-    return release;
-  }, [enabled]);
+    acquire(need);
+    return () => release(need);
+  }, [enabled, need]);
   return ref;
 }
 

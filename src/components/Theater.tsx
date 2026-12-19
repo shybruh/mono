@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Lyrics } from "@/lib/api";
 import { livePos, useStore } from "@/lib/store";
 import { chooseVersion, getOffset, loadLyrics, setOffset, versions, type Version } from "@/lib/lrclib";
-import { ListMusic, Loader2, Maximize, Minimize, Minus, Plus, Timer, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListMusic, Loader2, Maximize, Minimize, Minus, Plus, Sparkles, Timer, X } from "lucide-react";
 import { LyricsSync } from "./LyricsSync";
+import { VizStage } from "./VizStage";
+import { SCENES, sceneById } from "@/lib/scenes";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn, fmtTime } from "@/lib/utils";
 
@@ -241,8 +243,95 @@ function useIdle(active: boolean, ms = 2500) {
   return idle;
 }
 
+const SCENE_KEY = "mono.theater.scene";
+const LAST_SCENE_KEY = "mono.theater.lastScene";
+
+const readKey = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const writeKey = (k: string, v: string | null) => {
+  try {
+    if (v) localStorage.setItem(k, v);
+    else localStorage.removeItem(k);
+  } catch {
+    /* ignore */
+  }
+};
+
+/**
+ * The visualiser scene shown in Theater, or null for cover and lyrics. Both
+ * the on/off state and the last scene picked are remembered, so turning
+ * visuals back on returns to the same one.
+ */
+export function useScene() {
+  const [scene, setSceneState] = useState<string | null>(() => sceneById(readKey(SCENE_KEY))?.id ?? null);
+  const setScene = (id: string | null) => {
+    setSceneState(id);
+    writeKey(SCENE_KEY, id);
+    if (id) writeKey(LAST_SCENE_KEY, id);
+  };
+  const toggle = () => setScene(scene ? null : (sceneById(readKey(LAST_SCENE_KEY)) ?? SCENES[0]).id);
+  const step = (by: number) => {
+    const i = SCENES.findIndex((s) => s.id === scene);
+    setScene(SCENES[(i + by + SCENES.length) % SCENES.length].id);
+  };
+  return { scene, toggle, step };
+}
+
+/** The scene's name, shown for a moment whenever it changes. */
+function SceneName({ scene }: { scene: string }) {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    setShown(true);
+    const t = window.setTimeout(() => setShown(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [scene]);
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute top-5 left-6 font-mono text-[12px] tracking-wide text-white/70 uppercase transition-opacity duration-500",
+        !shown && "opacity-0",
+      )}
+    >
+      {sceneById(scene)?.name}
+    </div>
+  );
+}
+
+/** Over a visualiser: what's playing, and the line being sung if the lyrics are timed. */
+function SceneCaption({ lyrics, offset, hidden }: { lyrics: Lyrics | null; offset: number; hidden: boolean }) {
+  const m = useStore((s) => s.track?.meta);
+  const idx = useActiveLine(lyrics, offset);
+  const line = lyrics?.synced && idx >= 0 ? lyrics.lines[idx]?.text : "";
+  return (
+    <>
+      {line && (
+        <div className="pointer-events-none absolute inset-x-[8vw] bottom-[16vh] text-center text-[clamp(22px,3vw,42px)] leading-snug font-semibold tracking-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.85)]">
+          {line}
+        </div>
+      )}
+      {m && (
+        <div
+          className={cn(
+            "pointer-events-none absolute bottom-[8vh] left-[6vw] max-w-[50vw] text-white transition-opacity duration-500 [text-shadow:0_1px_10px_rgba(0,0,0,0.8)]",
+            hidden && "opacity-0",
+          )}
+        >
+          <div className="truncate text-[clamp(16px,1.6vw,22px)] font-semibold">{m.title}</div>
+          {m.artist && <div className="truncate text-sm text-white/70">{m.artist}</div>}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function Theater({ fullscreen = false }: { fullscreen?: boolean }) {
   const idle = useIdle(fullscreen);
+  const { scene, toggle, step } = useScene();
   const track = useStore((s) => s.track);
   const cover = useStore((s) => s.cover);
   const online = useStore((s) => s.config?.lyricsOnline ?? false);
@@ -282,6 +371,19 @@ export function Theater({ fullscreen = false }: { fullscreen?: boolean }) {
   );
   const hasLyrics = !!lyrics && lyrics.lines.length > 0;
   const showPane = hasLyrics || syncing;
+  const viz = !!scene && !syncing;
+
+  // , and . step through the scenes while one is showing.
+  useEffect(() => {
+    if (!viz) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === ",") step(-1);
+      else if (e.key === ".") step(1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div
@@ -290,7 +392,14 @@ export function Theater({ fullscreen = false }: { fullscreen?: boolean }) {
         fullscreen && idle && "cursor-none",
       )}
     >
-      {cover && (
+      {viz && (
+        <>
+          <VizStage scene={scene!} onClick={() => step(1)} />
+          <SceneName scene={scene!} />
+          <SceneCaption lyrics={lyrics} offset={offset} hidden={fullscreen && idle} />
+        </>
+      )}
+      {!viz && cover && (
         <img
           src={cover}
           alt=""
@@ -299,8 +408,11 @@ export function Theater({ fullscreen = false }: { fullscreen?: boolean }) {
           className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-30 blur-3xl saturate-150"
         />
       )}
+      {!viz && (
       <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-background/50 via-background/75 to-background" />
+      )}
 
+      {!viz && (
       <div
         className={cn(
           "relative flex min-h-0 flex-1 items-center gap-[5vw] px-[6vw]",
@@ -350,6 +462,7 @@ export function Theater({ fullscreen = false }: { fullscreen?: boolean }) {
           </div>
         )}
       </div>
+      )}
 
       {/* Hidden until the pointer reaches this corner (generous hit area);
           stays up while the versions list is open. */}
@@ -360,6 +473,23 @@ export function Theater({ fullscreen = false }: { fullscreen?: boolean }) {
           pickerOpen && "opacity-100",
         )}
       >
+        {viz && (
+          <>
+            <button className={ctl} title="Previous visual (,)" onClick={() => step(-1)}>
+              <ChevronLeft />
+            </button>
+            <button className={ctl} title="Next visual (.)" onClick={() => step(1)}>
+              <ChevronRight />
+            </button>
+          </>
+        )}
+        <button
+          className={cn(ctl, viz && "text-brand hover:text-brand")}
+          title={viz ? "Cover and lyrics" : "Visuals"}
+          onClick={toggle}
+        >
+          <Sparkles />
+        </button>
         {hasLyrics && lyrics!.synced && (
           <>
             <button className={ctl} title="Lyrics earlier" onClick={() => nudge(offset - 0.25)}>

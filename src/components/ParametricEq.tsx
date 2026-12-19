@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Power, Save, Trash2 } from "lucide-react";
 import { api, type Config } from "@/lib/api";
 import { useStore } from "@/lib/store";
-import { useMeterCanvas, useMeters } from "@/hooks/useMeters";
+import { NEED_SPECTRUM, useMeterCanvas, useMeters } from "@/hooks/useMeters";
 import { resolveColor } from "@/lib/accent";
 import {
   F_MAX,
@@ -185,7 +185,7 @@ function useSize(ref: React.RefObject<HTMLElement | null>) {
 /** Live spectrum behind the curve. */
 function Analyzer() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const meters = useMeters();
+  const meters = useMeters(NEED_SPECTRUM);
   useMeterCanvas(ref, (ctx, w, h, el) => {
     const s = meters.current.current?.spectrum;
     if (!s?.length) return;

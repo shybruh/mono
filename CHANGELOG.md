@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
+Eight full-screen visuals in Theater and on the phone's lyrics screen, and lighter meters.
+
+### Added
+- **Visuals in Theater.** The sparkle button in Theater's corner swaps the cover and lyrics for a full-screen visualiser, in the accent colour, with the line being sung shown over it. Eight to pick from: **Ambience** (a swirl of smoke round the waveform), **Bars** (segmented bars with falling caps and a reflection), **Fire** (flames rising from the spectrum), **Waves** (the waveform as ridges coming toward you), **Vinyl** (the cover as a turning record label), **Mosaic** (the cover in tiles that lift with the music), **Phosphor** (the stereo signal traced like an X-Y oscilloscope) and **Warp** (stars that speed up with the music). Click the picture or press `,` and `.` to change; Mono remembers your pick. Visuals stop drawing a moment after you pause.
+- **Visuals on phones**, from the sparkle button on the full-screen lyrics screen. Tap the picture for the next one. Phones draw them at 30 fps.
+
+### Changed
+- Phones analyse the audio for meters and visuals 30 times a second instead of 60, matching what they draw.
+- Meters only receive the data the ones on screen draw, with shorter numbers, so each update is a fraction of the size.
+
 ## [1.1.0] - 2026-12-16
 
 Shuffle from the whole library, and your chosen columns on phones.

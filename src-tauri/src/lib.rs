@@ -421,8 +421,8 @@ fn set_ui_hidden(state: State<AppState>, hidden: bool) {
     state.player.shared.ui_hidden.store(hidden, std::sync::atomic::Ordering::Relaxed);
 }
 #[tauri::command]
-fn set_meters(window: WebviewWindow, state: State<AppState>, on: bool, seq: u64) {
-    state.player.set_meters(window.label(), on, seq);
+fn set_meters(window: WebviewWindow, state: State<AppState>, on: bool, seq: u64, fields: Option<u32>) {
+    state.player.set_meters(window.label(), on, seq, fields.unwrap_or(audio::meters::FIELD_ALL));
 }
 
 // ------------------------------------------------------------------ windows

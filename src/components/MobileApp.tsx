@@ -24,6 +24,7 @@ import {
   SkipBack,
   SkipForward,
   SlidersVertical,
+  Sparkles,
 } from "lucide-react";
 import { api, type CrateNode, type Lyrics } from "@/lib/api";
 import { EMPTY, LIKED, useStore, viewKey, type View } from "@/lib/store";
@@ -32,7 +33,9 @@ import { basename, cn } from "@/lib/utils";
 import { SeekBar } from "./SeekBar";
 import { Chip } from "./NowPlaying";
 import { LikeButton } from "./Rating";
-import { LyricsPane, useActiveLine } from "./Theater";
+import { LyricsPane, useActiveLine, useScene } from "./Theater";
+import { VizStage } from "./VizStage";
+import { sceneById } from "@/lib/scenes";
 import { TrackList } from "./TrackList";
 import { addFolder } from "./Sidebar";
 import { UpdateButton } from "./TitleBar";
@@ -388,6 +391,7 @@ function LyricsTheater({ lyrics, onClose }: { lyrics: Lyrics | null | undefined;
   const cover = useStore((s) => s.cover);
   const playing = useStore((s) => s.player.playing);
   const path = m?.path;
+  const { scene, toggle, step } = useScene();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -416,11 +420,24 @@ function LyricsTheater({ lyrics, onClose }: { lyrics: Lyrics | null | undefined;
           <div className="truncate text-sm font-semibold">{m?.title}</div>
           <div className="truncate text-xs text-muted-foreground">{m?.artist ?? ""}</div>
         </div>
+        <button
+          aria-label={scene ? "Lyrics" : "Visuals"}
+          onClick={toggle}
+          className={cn("rounded-md p-2 text-muted-foreground [&_svg]:size-5", scene && "text-brand")}
+        >
+          <Sparkles />
+        </button>
         <button aria-label="Close lyrics" onClick={onClose} className="-mr-2 rounded-md p-2 text-muted-foreground [&_svg]:size-5">
           <ChevronDown />
         </button>
       </div>
 
+      {scene ? (
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <VizStage scene={scene} onClick={() => step(1)} />
+          <VizLine scene={scene} lyrics={lyrics} offset={path ? getOffset(path) : 0} />
+        </div>
+      ) : (
       <div className="relative min-h-0 flex-1 px-5">
         {lyrics ? (
           <LyricsPane lyrics={lyrics} offset={path ? getOffset(path) : 0} />
@@ -428,6 +445,7 @@ function LyricsTheater({ lyrics, onClose }: { lyrics: Lyrics | null | undefined;
           <div className="pt-[30vh] text-center text-sm text-muted-foreground">No lyrics</div>
         ) : null}
       </div>
+      )}
 
       <div className="relative shrink-0 px-5 pt-2 pb-3">
         <SeekBar stacked />
@@ -448,6 +466,35 @@ function LyricsTheater({ lyrics, onClose }: { lyrics: Lyrics | null | undefined;
         </div>
       </div>
     </div>
+  );
+}
+
+/** Over a phone visual: its name for a moment after it changes, and the line being sung. */
+function VizLine({ scene, lyrics, offset }: { scene: string; lyrics: Lyrics | null | undefined; offset: number }) {
+  const idx = useActiveLine(lyrics, offset);
+  const line = lyrics?.synced && idx >= 0 ? lyrics.lines[idx]?.text : "";
+  const [named, setNamed] = useState(true);
+  useEffect(() => {
+    setNamed(true);
+    const t = window.setTimeout(() => setNamed(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [scene]);
+  return (
+    <>
+      <div
+        className={cn(
+          "pointer-events-none absolute top-3 left-5 font-mono text-[11px] tracking-wide text-white/70 uppercase transition-opacity duration-500",
+          !named && "opacity-0",
+        )}
+      >
+        {sceneById(scene)?.name}
+      </div>
+      {line && (
+        <div className="pointer-events-none absolute inset-x-5 bottom-6 text-center text-xl leading-snug font-semibold text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.85)]">
+          {line}
+        </div>
+      )}
+    </>
   );
 }
 
